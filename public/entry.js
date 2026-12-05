@@ -467,13 +467,6 @@ function renderHistory() {
               </div>
             </div>
 
-            <div class="vs-divider" aria-hidden="true">
-              <div class="vs-center">
-                <span class="vs-score">${getScore(match)}</span>
-                <span class="vs-label">VS</span>
-              </div>
-            </div>
-
             <!-- Squadra perdente nascosta (collapsed) -->
             <div class="team ${losingTeamKey} loser collapsed">
               <div class="team-header">
