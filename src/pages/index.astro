@@ -1285,6 +1285,30 @@ const { pairs } = leaderboard;
     box-shadow: 0 0 15px var(--win-color);
   }
 
+  /* Collapsed losing team - hidden by default */
+  .team.collapsed {
+    opacity: 0;
+    height: 0;
+    padding: 0 var(--space-4);
+    margin: 0;
+    border: none;
+    overflow: hidden;
+    pointer-events: none;
+    transition: all var(--transition-base);
+  }
+
+  .team.collapsed::before {
+    width: 0;
+    opacity: 0;
+  }
+
+  .team.collapsed .team-header,
+  .team.collapsed .team-players {
+    opacity: 0;
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+
   .team-header {
     display: flex;
     justify-content: space-between;

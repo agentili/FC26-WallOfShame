@@ -362,6 +362,12 @@ function getInitials(name) {
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
+function calculateWinner(result) {
+  if (result === 'teamA_win') return 'teamA';
+  if (result === 'teamB_win') return 'teamB';
+  return 'draw';
+}
+
 // Ensure dashboard is visible on load (fallback for module loading timing)
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
@@ -374,6 +380,7 @@ if (document.readyState === 'loading') {
 }
 
 // History Rendering - New FC26 Card Design (matches MatchHistory.astro)
+// Shows only the winning team (or both for draws)
 function renderHistory() {
   const container = viewContainers.history;
   if (!container) return;
@@ -381,7 +388,15 @@ function renderHistory() {
   const matchesList = container.querySelector('.matches-grid') || container;
 
   if (matches.length > 0) {
-    matchesList.innerHTML = matches.map((match, index) => `
+    matchesList.innerHTML = matches.map((match, index) => {
+      const winner = calculateWinner(match.result);
+      const isDraw = winner === 'draw';
+      const winningTeam = winner === 'teamA' ? match.teamA : match.teamB;
+      const winningTeamKey = winner === 'teamA' ? 'teamA' : 'teamB';
+      const losingTeam = winner === 'teamA' ? match.teamB : match.teamA;
+      const losingTeamKey = winner === 'teamA' ? 'teamB' : 'teamA';
+
+      return `
       <article class="match-card" data-match-id="${match.id}" role="listitem" style="animation-delay: ${index * 60}ms">
         <div class="match-header">
           <div class="match-meta">
@@ -390,52 +405,92 @@ function renderHistory() {
               ${formatDate(match.date)}
             </time>
           </div>
-          <span class="match-result-badge result-${getResultClass(match)}">
-            ${getResultLabel(match)}
-          </span>
         </div>
 
         <div class="match-teams">
-          <div class="team team-a ${isWinner(match, 'teamA') ? 'winner' : ''}">
-            <div class="team-header">
-              <span class="team-label">SQUADRA A</span>
-              ${isWinner(match, 'teamA') ? '<span class="winner-badge">VINCITORE</span>' : ''}
-            </div>
-            <div class="team-players">
-              <div class="player-card">
-                <span class="player-avatar">${getInitials(match.teamA[0])}</span>
-                <span class="player-name">${match.teamA[0]}</span>
+          ${isDraw ? `
+            <!-- Pareggio: mostra entrambe le squadre -->
+            <div class="team team-a">
+              <div class="team-header">
+                <span class="team-label">SQUADRA A</span>
               </div>
-              <div class="player-card">
-                <span class="player-avatar">${getInitials(match.teamA[1])}</span>
-                <span class="player-name">${match.teamA[1]}</span>
+              <div class="team-players">
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(match.teamA[0])}</span>
+                  <span class="player-name">${match.teamA[0]}</span>
+                </div>
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(match.teamA[1])}</span>
+                  <span class="player-name">${match.teamA[1]}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="vs-divider" aria-hidden="true">
-            <div class="vs-center">
-              <span class="vs-score">${getScore(match)}</span>
-              <span class="vs-label">VS</span>
+            <div class="vs-divider" aria-hidden="true">
+              <div class="vs-center">
+                <span class="vs-score">${getScore(match)}</span>
+                <span class="vs-label">VS</span>
+              </div>
             </div>
-          </div>
 
-          <div class="team team-b ${isWinner(match, 'teamB') ? 'winner' : ''}">
-            <div class="team-header">
-              <span class="team-label">SQUADRA B</span>
-              ${isWinner(match, 'teamB') ? '<span class="winner-badge">VINCITORE</span>' : ''}
-            </div>
-            <div class="team-players">
-              <div class="player-card">
-                <span class="player-avatar">${getInitials(match.teamB[0])}</span>
-                <span class="player-name">${match.teamB[0]}</span>
+            <div class="team team-b">
+              <div class="team-header">
+                <span class="team-label">SQUADRA B</span>
               </div>
-              <div class="player-card">
-                <span class="player-avatar">${getInitials(match.teamB[1])}</span>
-                <span class="player-name">${match.teamB[1]}</span>
+              <div class="team-players">
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(match.teamB[0])}</span>
+                  <span class="player-name">${match.teamB[0]}</span>
+                </div>
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(match.teamB[1])}</span>
+                  <span class="player-name">${match.teamB[1]}</span>
+                </div>
               </div>
             </div>
-          </div>
+          ` : `
+            <!-- Vittoria: mostra solo la squadra vincitrice -->
+            <div class="team ${winningTeamKey} winner">
+              <div class="team-header">
+                <span class="team-label">${winningTeamKey === 'teamA' ? 'SQUADRA A' : 'SQUADRA B'}</span>
+                <span class="winner-badge">VINCITORE</span>
+              </div>
+              <div class="team-players">
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(winningTeam[0])}</span>
+                  <span class="player-name">${winningTeam[0]}</span>
+                </div>
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(winningTeam[1])}</span>
+                  <span class="player-name">${winningTeam[1]}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="vs-divider" aria-hidden="true">
+              <div class="vs-center">
+                <span class="vs-score">${getScore(match)}</span>
+                <span class="vs-label">VS</span>
+              </div>
+            </div>
+
+            <!-- Squadra perdente nascosta (collapsed) -->
+            <div class="team ${losingTeamKey} loser collapsed">
+              <div class="team-header">
+                <span class="team-label">${losingTeamKey === 'teamA' ? 'SQUADRA A' : 'SQUADRA B'}</span>
+              </div>
+              <div class="team-players">
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(losingTeam[0])}</span>
+                  <span class="player-name">${losingTeam[0]}</span>
+                </div>
+                <div class="player-card">
+                  <span class="player-avatar">${getInitials(losingTeam[1])}</span>
+                  <span class="player-name">${losingTeam[1]}</span>
+                </div>
+              </div>
+            </div>
+          `}
         </div>
 
         <div class="match-actions">
@@ -448,7 +503,8 @@ function renderHistory() {
           </button>
         </div>
       </article>
-    `).join('');
+    `;
+    }).join('');
   } else {
     matchesList.innerHTML = `
       <div class="empty-state">
