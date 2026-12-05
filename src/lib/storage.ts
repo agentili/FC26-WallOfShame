@@ -7,11 +7,13 @@ import type { Match } from '../types';
 
 const DATA_FILE = path.join(process.cwd(), 'data', 'matches.json');
 
-async function ensureDataDir() {
+async function ensureDataDir(): Promise<void> {
   const dir = path.dirname(DATA_FILE);
   try {
     await fs.mkdir(dir, { recursive: true });
-  } catch {}
+  } catch {
+    // Directory may already exist
+  }
 }
 
 async function readMatches(): Promise<Match[]> {
@@ -42,7 +44,7 @@ export async function addMatch(match: Match): Promise<Match> {
 
 export async function deleteMatch(id: string): Promise<{ success: boolean }> {
   const matches = await readMatches();
-  const filtered = matches.filter(m => m.id !== id);
+  const filtered = matches.filter((m) => m.id !== id);
   await writeMatches(filtered);
   return { success: true };
 }

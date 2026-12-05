@@ -1,315 +1,360 @@
-import type { Match, PlayerName, PairKey, PlayerStats, PairStats, MatchResult, LeaderboardData, FunFact } from '../types';
+import type {
+  Match,
+  PlayerName,
+  PairKey,
+  PlayerStats,
+  PairStats,
+  MatchResult,
+  LeaderboardData,
+  FunFact,
+} from '../types';
 
-const PLAYER_NAMES: PlayerName[] = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'];
+import {
+  PLAYER_NAMES,
+  ALL_PAIRS,
+  POINTS,
+  MATCH_RESULT_LABELS,
+  MATCH_MILESTONES,
+  MIN_LOSSES_FOR_RIVALRY_FACT,
+  MIN_STREAK_FOR_FACT,
+  type StreakResult,
+  calculateWinner,
+  getScore,
+  isWinner,
+  normalizePair,
+  getPairPlayers,
+  calculateStreak,
+  createInitialPlayerStats,
+  createInitialPairStats,
+  createEmptyPlayerResults,
+  createEmptyPairResults,
+  mapResultToStreak,
+} from './constants';
 
-function normalizePair(p1: PlayerName, p2: PlayerName): PairKey {
-  const sorted = [p1, p2].sort();
-  return `${sorted[0]}-${sorted[1]}` as PairKey;
-}
-
-function getPairPlayers(pair: PairKey): [PlayerName, PlayerName] {
-  return pair.split('-') as [PlayerName, PlayerName];
-}
-
-function calculateWinner(match: Match): 'teamA' | 'teamB' | 'draw' {
-  if (match.result === 'teamA_win') return 'teamA';
-  if (match.result === 'teamB_win') return 'teamB';
-  return 'draw';
-}
-
+/**
+ * Compute statistics for each player from match history
+ * @param matches - Array of matches (will be sorted chronologically internally)
+ * @returns Sorted array of player statistics
+ */
 export function computePlayerStats(matches: Match[]): PlayerStats[] {
-  const stats: Record<PlayerName, PlayerStats> = {
-    Alessandro: { name: 'Alessandro', matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    Lorenzo: { name: 'Lorenzo', matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    Aldo: { name: 'Aldo', matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    Luigi: { name: 'Luigi', matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' }
-  };
+  // Initialize stats for all players
+  const stats = createInitialPlayerStats();
+  const playerResults = createEmptyPlayerResults();
 
-  // Ordina per data (più vecchie prima per calcolare streak correttamente)
+  // Sort matches chronologically (oldest first) for correct streak calculation
   const sortedMatches = [...matches].sort((a, b) => a.date.localeCompare(b.date));
 
-  // Per calcolare lo streak, processiamo in ordine cronologico
-  const playerResults: Record<PlayerName, ('W' | 'D' | 'L')[]> = {
-    Alessandro: [],
-    Lorenzo: [],
-    Aldo: [],
-    Luigi: []
-  };
-
+  // Process each match in chronological order
   for (const match of sortedMatches) {
-    const winner = calculateWinner(match);
+    const winner = calculateWinner(match.result);
     const [teamA_p1, teamA_p2] = match.teamA;
     const [teamB_p1, teamB_p2] = match.teamB;
 
-    // Team A players
+    // Process Team A players
     for (const player of [teamA_p1, teamA_p2]) {
-      stats[player].matchesPlayed++;
-      if (winner === 'teamA') {
-        stats[player].wins++;
-        stats[player].points += 3;
-        playerResults[player].push('W');
-      } else if (winner === 'teamB') {
-        stats[player].losses++;
-        playerResults[player].push('L');
-      } else {
-        stats[player].draws++;
-        stats[player].points += 1;
-        playerResults[player].push('D');
-      }
+      updatePlayerStats(stats[player], match, 'teamA', winner, playerResults[player]);
     }
 
-    // Team B players
+    // Process Team B players
     for (const player of [teamB_p1, teamB_p2]) {
-      stats[player].matchesPlayed++;
-      if (winner === 'teamB') {
-        stats[player].wins++;
-        stats[player].points += 3;
-        playerResults[player].push('W');
-      } else if (winner === 'teamA') {
-        stats[player].losses++;
-        playerResults[player].push('L');
-      } else {
-        stats[player].draws++;
-        stats[player].points += 1;
-        playerResults[player].push('D');
-      }
+      updatePlayerStats(stats[player], match, 'teamB', winner, playerResults[player]);
     }
   }
 
-  // Calcola win rate e streak
+  // Calculate derived stats (win rate, streak) for each player
   for (const player of PLAYER_NAMES) {
-    const s = stats[player];
-    s.winRate = s.matchesPlayed > 0 ? Math.round((s.wins / s.matchesPlayed) * 100) : 0;
-
-    // Calcola streak attuale (dall'ultima partita all'indietro)
-    const results = playerResults[player];
-    if (results.length === 0) {
-      s.currentStreak = 0;
-      s.streakType = 'none';
-    } else {
-      let streak = 0;
-      const lastResult = results[results.length - 1];
-      for (let i = results.length - 1; i >= 0; i--) {
-        if (results[i] === lastResult) {
-          streak++;
-        } else {
-          break;
-        }
-      }
-      s.currentStreak = streak;
-      s.streakType = lastResult === 'W' ? 'win' : lastResult === 'L' ? 'loss' : 'draw';
-    }
+    finalizePlayerStats(stats[player], playerResults[player]);
   }
 
-  // Ordina per punti (desc), poi win rate, poi vittorie
-  return PLAYER_NAMES.map(name => stats[name]).sort((a, b) => {
-    if (b.points !== a.points) return b.points - a.points;
-    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
-    return b.wins - a.wins;
-  });
+  // Sort by points DESC, then win rate, then wins
+  return PLAYER_NAMES.map((name) => stats[name]).sort(compareStats);
 }
 
-export function computePairStats(matches: Match[]): PairStats[] {
-  const pairMap: Record<PairKey, PairStats> = {
-    'Alessandro-Aldo': { pair: 'Alessandro-Aldo', players: ['Alessandro', 'Aldo'], matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    'Alessandro-Lorenzo': { pair: 'Alessandro-Lorenzo', players: ['Alessandro', 'Lorenzo'], matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    'Alessandro-Luigi': { pair: 'Alessandro-Luigi', players: ['Alessandro', 'Luigi'], matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    'Aldo-Lorenzo': { pair: 'Aldo-Lorenzo', players: ['Aldo', 'Lorenzo'], matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    'Aldo-Luigi': { pair: 'Aldo-Luigi', players: ['Aldo', 'Luigi'], matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' },
-    'Lorenzo-Luigi': { pair: 'Lorenzo-Luigi', players: ['Lorenzo', 'Luigi'], matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' }
-  };
+/**
+ * Update player stats for a single match
+ * @param stats - Player stats object to mutate
+ * @param match - Match data
+ * @param team - Player's team ('teamA' or 'teamB')
+ * @param winner - Match winner
+ * @param results - Player's streak results array to append to
+ */
+function updatePlayerStats(
+  stats: PlayerStats,
+  match: Match,
+  team: 'teamA' | 'teamB',
+  winner: 'teamA' | 'teamB' | 'draw',
+  results: StreakResult[]
+): void {
+  stats.matchesPlayed++;
 
-  const pairResults: Record<PairKey, ('W' | 'D' | 'L')[]> = {
-    'Alessandro-Aldo': [],
-    'Alessandro-Lorenzo': [],
-    'Alessandro-Luigi': [],
-    'Aldo-Lorenzo': [],
-    'Aldo-Luigi': [],
-    'Lorenzo-Luigi': []
-  };
+  const streakResult = mapResultToStreak(match.result, team);
+  results.push(streakResult);
+
+  if (winner === team) {
+    stats.wins++;
+    stats.points += POINTS.WIN;
+  } else if (winner === 'draw') {
+    stats.draws++;
+    stats.points += POINTS.DRAW;
+  } else {
+    stats.losses++;
+    // No points for loss
+  }
+}
+
+/**
+ * Calculate derived stats (win rate, streak) for a player
+ * @param stats - Player stats object to mutate
+ * @param results - Player's streak results array
+ */
+function finalizePlayerStats(stats: PlayerStats, results: StreakResult[]): void {
+  stats.winRate = stats.matchesPlayed > 0
+    ? Math.round((stats.wins / stats.matchesPlayed) * 100)
+    : 0;
+
+  const { count, type } = calculateStreak(results);
+  stats.currentStreak = count;
+  stats.streakType = type;
+}
+
+/**
+ * Compare two stats objects for sorting (points DESC, then win rate, then wins)
+ * Works for both PlayerStats and PairStats
+ */
+function compareStats(a: { points: number; winRate: number; wins: number }, b: { points: number; winRate: number; wins: number }): number {
+  if (b.points !== a.points) return b.points - a.points;
+  if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+  return b.wins - a.wins;
+}
+
+/**
+ * Compute statistics for each pair from match history
+ * @param matches - Array of matches (will be sorted chronologically internally)
+ * @returns Sorted array of pair statistics
+ */
+export function computePairStats(matches: Match[]): PairStats[] {
+  const pairMap = createInitialPairStats();
+  const pairResults = createEmptyPairResults();
 
   const sortedMatches = [...matches].sort((a, b) => a.date.localeCompare(b.date));
 
   for (const match of sortedMatches) {
-    const winner = calculateWinner(match);
+    const winner = calculateWinner(match.result);
     const teamAPair = normalizePair(match.teamA[0], match.teamA[1]);
     const teamBPair = normalizePair(match.teamB[0], match.teamB[1]);
 
-    // Team A pair
-    const statsA = pairMap[teamAPair];
-    statsA.matchesPlayed++;
-    if (winner === 'teamA') {
-      statsA.wins++;
-      statsA.points += 3;
-      pairResults[teamAPair].push('W');
-    } else if (winner === 'teamB') {
-      statsA.losses++;
-      pairResults[teamAPair].push('L');
-    } else {
-      statsA.draws++;
-      statsA.points += 1;
-      pairResults[teamAPair].push('D');
-    }
+    // Process Team A pair
+    updatePairStats(pairMap[teamAPair], match, 'teamA', winner, pairResults[teamAPair]);
 
-    // Team B pair
-    const statsB = pairMap[teamBPair];
-    statsB.matchesPlayed++;
-    if (winner === 'teamB') {
-      statsB.wins++;
-      statsB.points += 3;
-      pairResults[teamBPair].push('W');
-    } else if (winner === 'teamA') {
-      statsB.losses++;
-      pairResults[teamBPair].push('L');
-    } else {
-      statsB.draws++;
-      statsB.points += 1;
-      pairResults[teamBPair].push('D');
-    }
+    // Process Team B pair
+    updatePairStats(pairMap[teamBPair], match, 'teamB', winner, pairResults[teamBPair]);
   }
 
-  // Calcola win rate e streak per ogni coppia
-  for (const pair of Object.keys(pairMap) as PairKey[]) {
-    const s = pairMap[pair];
-    s.winRate = s.matchesPlayed > 0 ? Math.round((s.wins / s.matchesPlayed) * 100) : 0;
-
+  // Calculate derived stats for each pair
+  for (const pair of ALL_PAIRS) {
+    const stats = pairMap[pair];
     const results = pairResults[pair];
-    if (results.length === 0) {
-      s.currentStreak = 0;
-      s.streakType = 'none';
-    } else {
-      let streak = 0;
-      const lastResult = results[results.length - 1];
-      for (let i = results.length - 1; i >= 0; i--) {
-        if (results[i] === lastResult) {
-          streak++;
-        } else {
-          break;
-        }
-      }
-      s.currentStreak = streak;
-      s.streakType = lastResult === 'W' ? 'win' : lastResult === 'L' ? 'loss' : 'draw';
-    }
+    finalizePairStats(stats, results);
   }
 
-  return Object.values(pairMap).sort((a, b) => {
-    if (b.points !== a.points) return b.points - a.points;
-    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
-    return b.wins - a.wins;
-  });
+  return Object.values(pairMap).sort(compareStats);
 }
 
-export function generateFunFacts(playerStats: PlayerStats[], pairStats: PairStats[], matches: Match[]): FunFact[] {
+/**
+ * Update pair stats for a single match
+ * @param stats - Pair stats object to mutate
+ * @param match - Match data
+ * @param team - Pair's team ('teamA' or 'teamB')
+ * @param winner - Match winner
+ * @param results - Pair's streak results array to append to
+ */
+function updatePairStats(
+  stats: PairStats,
+  match: Match,
+  team: 'teamA' | 'teamB',
+  winner: 'teamA' | 'teamB' | 'draw',
+  results: StreakResult[]
+): void {
+  stats.matchesPlayed++;
+
+  const streakResult = mapResultToStreak(match.result, team);
+  results.push(streakResult);
+
+  if (winner === team) {
+    stats.wins++;
+    stats.points += POINTS.WIN;
+  } else if (winner === 'draw') {
+    stats.draws++;
+    stats.points += POINTS.DRAW;
+  } else {
+    stats.losses++;
+  }
+}
+
+/**
+ * Calculate derived stats (win rate, streak) for a pair
+ * @param stats - Pair stats object to mutate
+ * @param results - Pair's streak results array
+ */
+function finalizePairStats(stats: PairStats, results: StreakResult[]): void {
+  stats.winRate = stats.matchesPlayed > 0
+    ? Math.round((stats.wins / stats.matchesPlayed) * 100)
+    : 0;
+
+  const { count, type } = calculateStreak(results);
+  stats.currentStreak = count;
+  stats.streakType = type;
+}
+
+/**
+ * Generate fun facts from computed statistics
+ * @param playerStats - Computed player statistics
+ * @param pairStats - Computed pair statistics
+ * @param matches - All matches
+ * @returns Array of fun facts
+ */
+export function generateFunFacts(
+  playerStats: PlayerStats[],
+  pairStats: PairStats[],
+  matches: Match[]
+): FunFact[] {
+  if (matches.length === 0) return [];
+
   const facts: FunFact[] = [];
 
-  if (matches.length === 0) return facts;
-
   // Top player
-  const topPlayer = playerStats[0];
-  facts.push({
-    type: 'dominance',
-    text: `${topPlayer.name} comanda la classifica con ${topPlayer.points} punti (${topPlayer.wins}V ${topPlayer.draws}P ${topPlayer.losses}S)`,
-    players: [topPlayer.name],
-    emoji: '👑'
-  });
+  addTopPlayerFact(facts, playerStats[0]);
 
   // Top pair
-  const topPair = pairStats[0];
-  facts.push({
-    type: 'dominance',
-    text: `La coppia ${topPair.players.join(' + ')} è imbattibile: ${topPair.wins} vittorie su ${topPair.matchesPlayed} partite (${topPair.winRate}% win rate)`,
-    players: topPair.players,
-    emoji: '🤝'
-  });
+  addTopPairFact(facts, pairStats[0]);
 
-  // Streak vincenti
-  for (const p of playerStats) {
-    if (p.currentStreak >= 3 && p.streakType === 'win') {
-      facts.push({
-        type: 'streak',
-        text: `${p.name} è in fiamme! ${p.currentStreak} vittorie consecutive 🔥`,
-        players: [p.name],
-        emoji: '🔥'
-      });
-    }
-    if (p.currentStreak >= 3 && p.streakType === 'loss') {
-      facts.push({
-        type: 'streak',
-        text: `${p.name} non ne azzecca una: ${p.currentStreak} sconfitte di fila 😭`,
-        players: [p.name],
-        emoji: '😭'
-      });
-    }
-  }
+  // Player streaks
+  addPlayerStreakFacts(facts, playerStats);
 
   // Pair streaks
-  for (const p of pairStats) {
-    if (p.currentStreak >= 3 && p.streakType === 'win') {
-      facts.push({
-        type: 'streak',
-        text: `${p.players.join(' + ')} volano: ${p.currentStreak} W di fila! 🚀`,
-        players: p.players,
-        emoji: '🚀'
-      });
-    }
-  }
+  addPairStreakFacts(facts, pairStats);
 
-  // Ultima partita
-  const lastMatch = matches[matches.length - 1];
-  if (lastMatch) {
-    const winner = calculateWinner(lastMatch);
-    if (winner !== 'draw') {
-      const winningTeam = winner === 'teamA' ? lastMatch.teamA : lastMatch.teamB;
-      facts.push({
-        type: 'comeback',
-        text: `Ultima partita: ${winningTeam.join(' + ')} hanno umiliato gli avversari ⚽`,
-        players: winningTeam,
-        emoji: '⚽'
-      });
-    } else {
-      facts.push({
-        type: 'comeback',
-        text: `Ultima partita: pareggio noioso, tutti a casa amici come prima 🤝`,
-        players: [...lastMatch.teamA, ...lastMatch.teamB],
-        emoji: '🤝'
-      });
-    }
-  }
+  // Last match fact
+  addLastMatchFact(facts, matches[matches.length - 1]);
 
-  // Milestone: 10, 25, 50, 100 partite totali
-  const totalMatches = matches.length;
-  const milestones = [10, 25, 50, 100, 200];
-  for (const m of milestones) {
-    if (totalMatches === m) {
-      facts.push({
-        type: 'milestone',
-        text: `🎉 ${m} partite giocate! Il Wall of Shame è ufficiale!`,
-        players: PLAYER_NAMES,
-        emoji: '🎉'
-      });
-      break;
-    }
-  }
+  // Milestone facts
+  addMilestoneFacts(facts, matches.length);
 
-  // Rivalità: coppia che ha perso più volte contro un'altra
-  // (semplificato: coppia con più sconfitte)
-  const worstPair = pairStats[pairStats.length - 1];
-  if (worstPair.losses >= 3) {
-    facts.push({
-      type: 'rivalry',
-      text: `${worstPair.players.join(' + ')} sono il bersaglio preferito: ${worstPair.losses} ko 🎯`,
-      players: worstPair.players,
-      emoji: '🎯'
-    });
-  }
+  // Rivalry fact
+  addRivalryFact(facts, pairStats[pairStats.length - 1]);
 
   return facts;
 }
 
+function addTopPlayerFact(facts: FunFact[], topPlayer: PlayerStats): void {
+  facts.push({
+    type: 'dominance',
+    text: `${topPlayer.name} comanda la classifica con ${topPlayer.points} punti (${topPlayer.wins}V ${topPlayer.draws}P ${topPlayer.losses}S)`,
+    players: [topPlayer.name],
+    emoji: '👑',
+  });
+}
+
+function addTopPairFact(facts: FunFact[], topPair: PairStats): void {
+  facts.push({
+    type: 'dominance',
+    text: `La coppia ${topPair.players.join(' + ')} è imbattibile: ${topPair.wins} vittorie su ${topPair.matchesPlayed} partite (${topPair.winRate}% win rate)`,
+    players: topPair.players,
+    emoji: '🤝',
+  });
+}
+
+function addPlayerStreakFacts(facts: FunFact[], playerStats: PlayerStats[]): void {
+  for (const player of playerStats) {
+    if (player.currentStreak >= MIN_STREAK_FOR_FACT) {
+      if (player.streakType === 'win') {
+        facts.push({
+          type: 'streak',
+          text: `${player.name} è in fiamme! ${player.currentStreak} vittorie consecutive 🔥`,
+          players: [player.name],
+          emoji: '🔥',
+        });
+      } else if (player.streakType === 'loss') {
+        facts.push({
+          type: 'streak',
+          text: `${player.name} non ne azzecca una: ${player.currentStreak} sconfitte di fila 😭`,
+          players: [player.name],
+          emoji: '😭',
+        });
+      }
+    }
+  }
+}
+
+function addPairStreakFacts(facts: FunFact[], pairStats: PairStats[]): void {
+  for (const pair of pairStats) {
+    if (pair.currentStreak >= MIN_STREAK_FOR_FACT && pair.streakType === 'win') {
+      facts.push({
+        type: 'streak',
+        text: `${pair.players.join(' + ')} volano: ${pair.currentStreak} W di fila! 🚀`,
+        players: pair.players,
+        emoji: '🚀',
+      });
+    }
+  }
+}
+
+function addLastMatchFact(facts: FunFact[], lastMatch: Match): void {
+  if (!lastMatch) return;
+
+  const winner = calculateWinner(lastMatch.result);
+  if (winner !== 'draw') {
+    const winningTeam = winner === 'teamA' ? lastMatch.teamA : lastMatch.teamB;
+    facts.push({
+      type: 'comeback',
+      text: `Ultima partita: ${winningTeam.join(' + ')} hanno umiliato gli avversari ⚽`,
+      players: winningTeam,
+      emoji: '⚽',
+    });
+  } else {
+    facts.push({
+      type: 'comeback',
+      text: `Ultima partita: pareggio noioso, tutti a casa amici come prima 🤝`,
+      players: [...lastMatch.teamA, ...lastMatch.teamB],
+      emoji: '🤝',
+    });
+  }
+}
+
+function addMilestoneFacts(facts: FunFact[], totalMatches: number): void {
+  for (const milestone of MATCH_MILESTONES) {
+    if (totalMatches === milestone) {
+      facts.push({
+        type: 'milestone',
+        text: `🎉 ${milestone} partite giocate! Il Wall of Shame è ufficiale!`,
+        players: [...PLAYER_NAMES],
+        emoji: '🎉',
+      });
+      break;
+    }
+  }
+}
+
+function addRivalryFact(facts: FunFact[], worstPair: PairStats): void {
+  if (worstPair.losses >= MIN_LOSSES_FOR_RIVALRY_FACT) {
+    facts.push({
+      type: 'rivalry',
+      text: `${worstPair.players.join(' + ')} sono il bersaglio preferito: ${worstPair.losses} ko 🎯`,
+      players: worstPair.players,
+      emoji: '🎯',
+    });
+  }
+}
+
+/**
+ * Compute complete leaderboard from match history
+ * @param matches - Array of matches
+ * @returns Complete leaderboard data
+ */
 export function computeLeaderboard(matches: Match[]): LeaderboardData {
   return {
     players: computePlayerStats(matches),
     pairs: computePairStats(matches),
-    lastUpdated: new Date().toISOString()
+    lastUpdated: new Date().toISOString(),
   };
 }
