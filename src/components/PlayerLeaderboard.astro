@@ -1,0 +1,329 @@
+---
+interface Props {
+  players: Array<{
+    name: string;
+    matchesPlayed: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    winRate: number;
+    points: number;
+    currentStreak: number;
+    streakType: 'win' | 'loss' | 'draw' | 'none';
+  }>;
+}
+const { players } = Astro.props;
+
+// Check if any matches have been played
+const hasMatches = players.some(p => p.matchesPlayed > 0);
+---
+<section class="leaderboard-section" aria-labelledby="players-title">
+  <header class="section-header">
+    <h2 id="players-title" class="section-title">
+      <span class="title-icon" aria-hidden="true">👑</span>
+      Classifica Giocatori
+    </h2>
+    <p class="section-subtitle">{players.length} giocatori • Ordinati per punti</p>
+  </header>
+
+  {hasMatches ? (
+    <div class="leaderboard-cards" role="list" aria-label="Classifica giocatori">
+      {players.map((player, index) => (
+        <article class={`leaderboard-card ${index === 0 ? 'leader' : ''}`} data-player={player.name} role="listitem">
+          <div class="card-header">
+            <div class="rank-section">
+              <span class="rank-badge">{index + 1}</span>
+              {index === 0 && <span class="crown" aria-label="Primo in classifica">👑</span>}
+            </div>
+            <div class="player-info">
+              <span class="player-name">{player.name}</span>
+              <span class="streak-badge streak-{player.streakType}">
+                {player.streakType === 'win' && '🔥'}
+                {player.streakType === 'loss' && '📉'}
+                {player.streakType === 'draw' && '➖'}
+                {player.streakType !== 'none' && <span class="streak-count">{player.currentStreak}</span>}
+                {player.streakType === 'none' && '—'}
+              </span>
+            </div>
+          </div>
+          
+          <div class="card-stats">
+            <div class="stat main-stat">
+              <span class="stat-value display-number mono">{player.points}</span>
+              <span class="stat-label">PT</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value win mono">{player.wins}</span>
+              <span class="stat-label">V</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value draw mono">{player.draws}</span>
+              <span class="stat-label">P</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value loss mono">{player.losses}</span>
+              <span class="stat-label">S</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value mono">{player.winRate}%</span>
+              <span class="stat-label">WR%</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value mono">{player.matchesPlayed}</span>
+              <span class="stat-label">PG</span>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <div class="empty-state">
+      <p class="empty-icon" aria-hidden="true">🏟️</p>
+      <p class="empty-text">Nessuna partita registrata</p>
+      <p class="empty-hint">Aggiungi la prima partita per vedere la classifica!</p>
+    </div>
+  )}
+</section>
+
+<style>
+  .leaderboard-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: var(--space-4);
+    box-shadow: var(--shadow-md);
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: var(--space-4);
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--line-white);
+  }
+
+  .title-icon { font-size: 1.1em; }
+
+  .section-subtitle {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .leaderboard-cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .leaderboard-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    transition: all var(--transition-fast);
+  }
+
+  .leaderboard-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .leaderboard-card.leader {
+    border-color: #fde047;
+    background: linear-gradient(90deg, rgba(253, 224, 71, 0.08) 0%, transparent 100%);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-4);
+  }
+
+  .rank-section {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .leaderboard-card.leader .rank-badge,
+  .leaderboard-card:nth-child(1) .rank-badge {
+    background: linear-gradient(135deg, #fde047 0%, #fbbf24 100%);
+    color: var(--pitch-dark);
+    border-color: #fde047;
+    box-shadow: 0 0 12px rgba(253, 224, 71, 0.4);
+  }
+
+  .leaderboard-card:nth-child(2) .rank-badge {
+    background: linear-gradient(135deg, #e5e7eb 0%, #9ca3af 100%);
+    color: var(--pitch-dark);
+    border-color: #e5e7eb;
+  }
+
+  .leaderboard-card:nth-child(3) .rank-badge {
+    background: linear-gradient(135deg, #f5a623 0%, #d97706 100%);
+    color: white;
+    border-color: #f5a623;
+  }
+
+  .crown {
+    font-size: 1rem;
+    animation: bounce 1.5s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .player-info {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .player-name {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 1rem;
+  }
+
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .streak-win {
+    background: rgba(74, 222, 128, 0.2);
+    color: var(--grass-bright);
+    border: 1px solid rgba(74, 222, 128, 0.3);
+  }
+
+  .streak-loss {
+    background: rgba(239, 68, 68, 0.2);
+    color: var(--card-red);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+
+  .streak-draw {
+    background: rgba(253, 224, 71, 0.2);
+    color: var(--line-yellow);
+    border: 1px solid rgba(253, 224, 71, 0.3);
+  }
+
+  .card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: var(--space-2);
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+
+  .stat.main-stat {
+    grid-column: span 3;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .stat-value.win { color: var(--grass-bright); }
+  .stat-value.loss { color: var(--card-red); }
+  .stat-value.draw { color: var(--line-yellow); }
+
+  .stat-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-10) var(--space-4);
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .empty-icon { font-size: 3rem; opacity: 0.5; }
+  .empty-text { font-size: 1rem; font-weight: 600; color: var(--text); }
+  .empty-hint { font-size: 0.85rem; }
+
+  @media (max-width: 480px) {
+    .leaderboard-section {
+      padding: var(--space-3);
+      border-radius: var(--radius-lg);
+    }
+
+    .card-stats {
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-2);
+    }
+
+    .stat.main-stat {
+      grid-column: span 3;
+    }
+
+    .stat-value {
+      font-size: 1rem;
+    }
+
+    .rank-badge {
+      width: 24px;
+      height: 24px;
+      font-size: 0.75rem;
+    }
+  }
+</style>

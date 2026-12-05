@@ -1,0 +1,783 @@
+---
+interface Props {
+  initialDate?: string;
+}
+const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
+---
+<section class="match-form-section" aria-labelledby="match-form-title">
+  <h2 id="match-form-title" class="section-title">
+    <span class="title-icon" aria-hidden="true">⚽</span>
+    NUOVA PARTITA
+  </h2>
+ 
+  <form id="match-form" class="match-form" novalidate>
+    <div class="form-row">
+      <label for="match-date" class="form-label">
+        <span class="label-icon" aria-hidden="true">📅</span>
+        DATA
+      </label>
+      <input 
+        type="date" 
+        id="match-date" 
+        name="date" 
+        value={initialDate}
+        max={initialDate}
+        required
+        class="form-input"
+      />
+    </div>
+
+    <fieldset class="form-fieldset">
+      <legend class="fieldset-legend">
+        <span class="legend-icon" aria-hidden="true">👥</span>
+        SQUADRE
+      </legend>
+     
+      <div class="teams-grid">
+        <div class="team-card team-a">
+          <div class="team-header">
+            <span class="team-badge">SQUADRA A</span>
+            <span class="team-score-preview" id="team-a-score" aria-live="polite">—</span>
+          </div>
+          <div class="team-players">
+            <div class="player-select-wrapper">
+              <label for="team-a-p1" class="visually-hidden">Giocatore 1 Squadra A</label>
+              <select id="team-a-p1" name="teamA_p1" class="player-select" required>
+                <option value="">— SCEGLI —</option>
+                <option value="Alessandro">Alessandro</option>
+                <option value="Lorenzo">Lorenzo</option>
+                <option value="Aldo">Aldo</option>
+                <option value="Luigi">Luigi</option>
+              </select>
+              <span class="select-arrow" aria-hidden="true">▼</span>
+            </div>
+            <span class="player-separator" aria-hidden="true">+</span>
+            <div class="player-select-wrapper">
+              <label for="team-a-p2" class="visually-hidden">Giocatore 2 Squadra A</label>
+              <select id="team-a-p2" name="teamA_p2" class="player-select" required>
+                <option value="">— SCEGLI —</option>
+                <option value="Alessandro">Alessandro</option>
+                <option value="Lorenzo">Lorenzo</option>
+                <option value="Aldo">Aldo</option>
+                <option value="Luigi">Luigi</option>
+              </select>
+              <span class="select-arrow" aria-hidden="true">▼</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="vs-divider" aria-hidden="true">
+          <span class="vs-text">VS</span>
+        </div>
+
+        <div class="team-card team-b">
+          <div class="team-header">
+            <span class="team-badge">SQUADRA B</span>
+            <span class="team-score-preview" id="team-b-score" aria-live="polite">—</span>
+          </div>
+          <div class="team-players">
+            <div class="player-select-wrapper">
+              <label for="team-b-p1" class="visually-hidden">Giocatore 1 Squadra B</label>
+              <select id="team-b-p1" name="teamB_p1" class="player-select" required>
+                <option value="">— SCEGLI —</option>
+                <option value="Alessandro">Alessandro</option>
+                <option value="Lorenzo">Lorenzo</option>
+                <option value="Aldo">Aldo</option>
+                <option value="Luigi">Luigi</option>
+              </select>
+              <span class="select-arrow" aria-hidden="true">▼</span>
+            </div>
+            <span class="player-separator" aria-hidden="true">+</span>
+            <div class="player-select-wrapper">
+              <label for="team-b-p2" class="visually-hidden">Giocatore 2 Squadra B</label>
+              <select id="team-b-p2" name="teamB_p2" class="player-select" required>
+                <option value="">— SCEGLI —</option>
+                <option value="Alessandro">Alessandro</option>
+                <option value="Lorenzo">Lorenzo</option>
+                <option value="Aldo">Aldo</option>
+                <option value="Luigi">Luigi</option>
+              </select>
+              <span class="select-arrow" aria-hidden="true">▼</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p id="team-error" class="form-error" role="alert" aria-live="polite" hidden>
+        I 4 giocatori devono essere tutti diversi!
+      </p>
+    </fieldset>
+
+    <fieldset class="form-fieldset">
+      <legend class="fieldset-legend">
+        <span class="legend-icon" aria-hidden="true">🏁</span>
+        RISULTATO
+      </legend>
+      <div class="result-buttons" role="radiogroup" aria-label="Risultato della partita">
+        <button 
+          type="button" 
+          class="result-btn" 
+          data-result="teamA_win"
+          role="radio"
+          aria-checked="false"
+        >
+          <span class="result-icon" aria-hidden="true">🏆</span>
+          <span class="result-text">VINCE A</span>
+        </button>
+        <button 
+          type="button" 
+          class="result-btn" 
+          data-result="draw"
+          role="radio"
+          aria-checked="false"
+        >
+          <span class="result-icon" aria-hidden="true">🤝</span>
+          <span class="result-text">PAREGGIO</span>
+        </button>
+        <button 
+          type="button" 
+          class="result-btn" 
+          data-result="teamB_win"
+          role="radio"
+          aria-checked="false"
+        >
+          <span class="result-icon" aria-hidden="true">🏆</span>
+          <span class="result-text">VINCE B</span>
+        </button>
+      </div>
+      <input type="hidden" name="result" id="result-input" required />
+    </fieldset>
+
+    <button type="submit" class="submit-btn" id="submit-btn" disabled>
+      <span class="btn-loader" aria-hidden="true"></span>
+      <span class="btn-text">SALVA PARTITA</span>
+    </button>
+  </form>
+
+  <div id="form-toast" class="form-toast" role="status" aria-live="polite" hidden></div>
+</section>
+
+<script>
+  // Auto-fill team B with remaining players
+  const playerSelects = [
+    document.getElementById('team-a-p1'),
+    document.getElementById('team-a-p2'),
+    document.getElementById('team-b-p1'),
+    document.getElementById('team-b-p2')
+  ] as HTMLSelectElement[];
+
+  const allPlayers = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'];
+
+  function updateTeamBAvailability() {
+    const selectedA = new Set([
+      playerSelects[0].value,
+      playerSelects[1].value
+    ].filter(Boolean));
+
+    const remaining = allPlayers.filter(p => !selectedA.has(p));
+   
+    // Update Team B selects
+    for (let i = 2; i < 4; i++) {
+      const select = playerSelects[i];
+      const currentValue = select.value;
+     
+      // Rebuild options
+      select.innerHTML = '<option value="">— SCEGLI —</option>';
+      remaining.forEach(player => {
+        const opt = document.createElement('option');
+        opt.value = player;
+        opt.textContent = player;
+        if (player === currentValue) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+   
+    validateForm();
+  }
+
+  function validateForm() {
+    const values = playerSelects.map(s => s.value);
+    const uniqueValues = new Set(values.filter(Boolean));
+    const allSelected = values.every(v => v !== '');
+    const allUnique = uniqueValues.size === 4;
+    const resultSelected = document.querySelector('.result-btn.active');
+   
+    const errorEl = document.getElementById('team-error');
+    const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+   
+    if (allSelected && !allUnique) {
+      errorEl.hidden = false;
+      submitBtn.disabled = true;
+    } else {
+      errorEl.hidden = true;
+      submitBtn.disabled = !(allSelected && allUnique && resultSelected);
+    }
+  }
+
+  // Result button handling
+  const resultButtons = document.querySelectorAll('.result-btn');
+  const resultInput = document.getElementById('result-input') as HTMLInputElement;
+ 
+  resultButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      resultButtons.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-checked', 'false');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-checked', 'true');
+      resultInput.value = btn.dataset.result || '';
+      validateForm();
+    });
+  });
+
+  // Player select changes
+  playerSelects.forEach(select => {
+    select.addEventListener('change', () => {
+      if (select.id.startsWith('team-a-')) {
+        updateTeamBAvailability();
+      }
+      validateForm();
+    });
+  });
+
+  // Form submission
+  const form = document.getElementById('match-form') as HTMLFormElement;
+  const toast = document.getElementById('form-toast') as HTMLDivElement;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+  const btnText = submitBtn.querySelector('.btn-text') as HTMLSpanElement;
+  const btnLoader = submitBtn.querySelector('.btn-loader') as HTMLSpanElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+   
+    const formData = new FormData(form);
+    const data = {
+      date: formData.get('date'),
+      teamA: [formData.get('teamA_p1'), formData.get('teamA_p2')],
+      teamB: [formData.get('teamB_p1'), formData.get('teamB_p2')],
+      result: formData.get('result')
+    };
+
+    submitBtn.disabled = true;
+    btnText.textContent = 'SALVANDO...';
+    btnLoader.hidden = false;
+
+    try {
+      const response = await fetch('/api/matches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      if (!response.ok) throw new Error('Errore nel salvataggio');
+
+      showToast('⚽ PARTITA SALVATA! Classifica aggiornata...', 'success');
+     
+      // Reset form
+      form.reset();
+      document.getElementById('match-date')!.value = new Date().toISOString().split('T')[0];
+      resultButtons.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-checked', 'false');
+      });
+      resultInput.value = '';
+     
+      // Refresh data after a moment
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('matches-updated'));
+      }, 500);
+     
+    } catch (error) {
+      showToast('❌ ERRORE: ' + error.message, 'error');
+    } finally {
+      submitBtn.disabled = false;
+      btnText.textContent = 'SALVA PARTITA';
+      btnLoader.hidden = true;
+      validateForm();
+    }
+  });
+
+  function showToast(message: string, type: 'success' | 'error') {
+    toast.textContent = message;
+    toast.className = 'form-toast show ' + type;
+    toast.hidden = false;
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.hidden = true, 300);
+    }, 3000);
+  }
+
+  // Initial validation
+  validateForm();
+</script>
+
+<style>
+  .match-form-section {
+    padding: var(--space-4);
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: var(--space-6);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 20px rgba(0, 245, 255, 0.4);
+  }
+
+  .title-icon { font-size: 1.3em; filter: drop-shadow(0 0 15px var(--neon-cyan)); }
+
+  .match-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-xl);
+    padding: var(--space-6);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(20px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .match-form::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green), var(--neon-blue));
+    animation: form-border-flow 3s linear infinite;
+  }
+
+  @keyframes form-border-flow {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .form-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .label-icon { font-size: 1rem; }
+
+  .form-input,
+  .player-select {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    background: var(--pitch-700);
+    border: 2px solid var(--card-border);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-family: var(--font-primary);
+    font-size: 1rem;
+    transition: all var(--transition-fast);
+  }
+
+  .form-input:focus,
+  .player-select:focus {
+    outline: none;
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.2), var(--glow-sm);
+    background: var(--pitch-600);
+  }
+
+  .form-input::placeholder {
+    color: var(--text-dim);
+  }
+
+  .form-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .fieldset-legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-primary);
+    font-size: 0.75rem;
+    font-weight: 600,
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: var(--space-4);
+  }
+
+  .legend-icon { font-size: 1rem; }
+
+  .teams-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .team-card {
+    background: linear-gradient(135deg, var(--pitch-700) 0%, var(--pitch-800) 100%);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    transition: all var(--transition-base);
+    position: relative;
+  }
+
+  .team-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  .team-card:hover,
+  .team-card:focus-within {
+    border-color: var(--card-border-bright);
+    box-shadow: var(--shadow-elevated), var(--glow-sm);
+    transform: translateY(-2px);
+  }
+
+  .team-card:hover::before,
+  .team-card:focus-within::before {
+    opacity: 1;
+  }
+
+  .team-card.team-a { border-left: 3px solid var(--win-color); }
+  .team-card.team-b { border-left: 3px solid var(--loss-color); }
+
+  .team-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-3);
+  }
+
+  .team-badge {
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em,
+    color: var(--text-secondary);
+    padding: var(--space-1) var(--space-3);
+    background: var(--pitch-800);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--card-border);
+  }
+
+  .team-score-preview {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 15px rgba(0, 245, 255, 0.5);
+  }
+
+  .team-players {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .player-select-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .player-select {
+    appearance: none;
+    padding-right: 40px;
+    width: 100%;
+  }
+
+  .select-arrow {
+    position: absolute;
+    right: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    transition: all var(--transition-fast);
+  }
+
+  .player-select:focus + .select-arrow {
+    color: var(--neon-cyan);
+    transform: translateY(-50%) rotate(180deg);
+  }
+
+  .player-separator {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    user-select: none;
+    text-shadow: 0 0 15px rgba(0, 245, 255, 0.5);
+    animation: separator-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes separator-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.1); }
+  }
+
+  .vs-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vs-text {
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700,
+    color: var(--neon-cyan);
+    background: var(--pitch-700);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    border: 2px dashed var(--neon-cyan);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    animation: vs-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes vs-pulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(0, 245, 255, 0.3); border-color: var(--neon-cyan); }
+    50% { box-shadow: 0 0 20px rgba(0, 245, 255, 0.6); border-color: var(--neon-green); }
+  }
+
+  .form-error {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: rgba(255, 23, 68, 0.15);
+    border: 1px solid var(--neon-red);
+    border-radius: var(--radius-md);
+    color: var(--neon-red);
+    font-family: var(--font-primary);
+    font-size: 0.85rem;
+    font-weight: 500;
+    animation: shake 0.4s ease-out;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  .result-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+  }
+
+  .result-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-3);
+    background: linear-gradient(135deg, var(--pitch-700) 0%, var(--pitch-800) 100%);
+    border: 2px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    color: #e0f0ff;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700,
+    text-transform: uppercase;
+    letter-spacing: 0.05em,
+    text-align: center;
+    transition: all var(--transition-fast);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--neon-cyan) 0%, var(--neon-green) 100%);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  .result-btn:hover {
+    border-color: var(--neon-cyan);
+    color: var(--text-primary);
+    transform: translateY(-2px);
+    box-shadow: var(--glow-sm);
+  }
+
+  .result-btn:hover::before {
+    opacity: 0.1;
+  }
+
+  .result-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--neon-cyan), var(--glow-md);
+  }
+
+  .result-btn.active {
+    background: linear-gradient(135deg, var(--win-color) 0%, var(--neon-green) 100%);
+    border-color: var(--win-color);
+    color: var(--pitch-900);
+    box-shadow: var(--glow-md), inset 0 1px 0 rgba(255,255,255,0.2);
+    transform: scale(1.02);
+  }
+
+  .result-btn.active::before {
+    opacity: 0;
+  }
+
+  .result-icon { font-size: 1.75rem; filter: drop-shadow(0 0 10px currentColor); }
+
+  .submit-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6);
+    background: linear-gradient(135deg, var(--neon-cyan) 0%, var(--neon-blue) 100%);
+    border-radius: var(--radius-lg);
+    color: var(--pitch-900);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700,
+    text-transform: uppercase,
+    letter-spacing: 0.1em,
+    transition: all var(--transition-fast);
+    position: relative;
+    overflow: hidden;
+    border: none;
+  }
+
+  .submit-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--neon-green) 0%, var(--neon-cyan) 100%);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  .submit-btn:hover:not(:disabled)::before {
+    opacity: 1;
+  }
+
+  .submit-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--neon-cyan), var(--glow-lg);
+  }
+
+  .submit-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .submit-btn:disabled::before {
+    opacity: 0;
+  }
+
+  .btn-loader {
+    width: 22px;
+    height: 22px;
+    border: 2px solid transparent;
+    border-top-color: var(--pitch-900);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .form-toast {
+    position: fixed;
+    bottom: var(--space-5);
+    left: var(--space-5);
+    right: var(--space-5),
+    max-width: 480px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-lg);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em,
+    box-shadow: var(--shadow-elevated), var(--glow-lg);
+    transform: translateY(120px);
+    opacity: 0;
+    transition: all var(--transition-base);
+    z-index: var(--z-toast);
+  }
+
+  .form-toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .form-toast.success {
+    background: linear-gradient(135deg, var(--win-color) 0%, var(--neon-green) 100%);
+    color: var(--pitch-900);
+    border: 1px solid var(--win-color);
+  }
+
+  .form-toast.error {
+    background: linear-gradient(135deg, var(--neon-red) 0%, #ff4455 100%);
+    color: #ffffff;
+    border: 1px solid var(--neon-red);
+  }
+
+  @media (max-width: 480px) {
+    .teams-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .vs-divider {
+      order: 1;
+    }
+
+    .team-b {
+      order: 2;
+    }
+
+    .result-buttons {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

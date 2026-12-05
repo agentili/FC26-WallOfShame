@@ -1,0 +1,223 @@
+---
+interface Props {
+  currentView: 'dashboard' | 'add-match' | 'history' | 'stats';
+}
+const { currentView } = Astro.props;
+---
+<header class="header" role="banner">
+  <div class="header-content">
+    <div class="header-left">
+      <h1 class="logo">
+        <span class="logo-icon" aria-hidden="true">🏆</span>
+        <span class="logo-text">WALL OF SHAME</span>
+      </h1>
+      <span class="logo-subtitle">FC26 DIVISION RIVALS</span>
+    </div>
+    <nav class="header-nav" role="navigation" aria-label="Navigazione principale">
+      <button 
+        class={`nav-btn ${currentView === 'dashboard' ? 'active' : ''}`}
+        data-view="dashboard"
+        aria-current={currentView === 'dashboard' ? 'page' : 'false'}
+        aria-label="Classifica - Division Rivals"
+      >
+        <span class="nav-icon" aria-hidden="true">🏆</span>
+        <span class="nav-label">CLASSIFICA</span>
+      </button>
+      <button 
+        class={`nav-btn ${currentView === 'add-match' ? 'active' : ''}`}
+        data-view="add-match"
+        aria-current={currentView === 'add-match' ? 'page' : 'false'}
+        aria-label="Nuova partita"
+      >
+        <span class="nav-icon" aria-hidden="true">⚽</span>
+        <span class="nav-label">NUOVA</span>
+      </button>
+      <button 
+        class={`nav-btn ${currentView === 'history' ? 'active' : ''}`}
+        data-view="history"
+        aria-current={currentView === 'history' ? 'page' : 'false'}
+        aria-label="Storico partite"
+      >
+        <span class="nav-icon" aria-hidden="true">📜</span>
+        <span class="nav-label">STORICO</span>
+      </button>
+      <button 
+        class={`nav-btn ${currentView === 'stats' ? 'active' : ''}`}
+        data-view="stats"
+        aria-current={currentView === 'stats' ? 'page' : 'false'}
+        aria-label="Statistiche dettagliate"
+      >
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span class="nav-label">STATS</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-nav);
+    background: linear-gradient(180deg, rgba(10, 22, 40, 0.95) 0%, rgba(13, 27, 47, 0.9) 100%);
+    border-bottom: 1px solid rgba(0, 245, 255, 0.2);
+    padding: var(--space-4) var(--space-5);
+    box-shadow: 
+      0 4px 24px rgba(0, 0, 0, 0.4),
+      0 0 0 1px rgba(0, 245, 255, 0.05),
+      inset 0 1px 0 rgba(0, 245, 255, 0.05);
+    backdrop-filter: blur(20px);
+  }
+
+  .header-content {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 6vw, 2.5rem);
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+    text-shadow: 
+      0 0 30px rgba(0, 245, 255, 0.6),
+      0 0 60px rgba(0, 245, 255, 0.3),
+      0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+
+  .logo-icon {
+    font-size: 1.3em;
+    filter: drop-shadow(0 0 15px var(--gold));
+    animation: logo-icon-pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes logo-icon-pulse {
+    0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 15px var(--gold)); }
+    50% { transform: scale(1.1) rotate(3deg); filter: drop-shadow(0 0 25px var(--gold)); }
+  }
+
+  .logo-subtitle {
+    font-family: var(--font-primary);
+    font-size: 0.6em;
+    font-weight: 600;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-top: -2px;
+    text-shadow: 0 0 10px rgba(0, 245, 255, 0.5);
+  }
+
+  .header-nav {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding: var(--space-2) 0;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .header-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    transition: all var(--transition-fast);
+    min-width: 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .nav-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.1) 0%, rgba(0, 123, 255, 0.1) 100%);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  .nav-btn:hover {
+    color: var(--text-primary);
+    border-color: rgba(0, 245, 255, 0.3);
+    background: rgba(0, 245, 255, 0.05);
+  }
+
+  .nav-btn:hover::before {
+    opacity: 1;
+  }
+
+  .nav-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--neon-cyan), var(--glow-md);
+  }
+
+  .nav-btn.active {
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.2) 0%, rgba(0, 123, 255, 0.2) 100%);
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+    box-shadow: 
+      var(--glow-sm),
+      inset 0 1px 0 rgba(0, 245, 255, 0.2);
+  }
+
+  .nav-btn.active::before {
+    opacity: 1;
+  }
+
+  .nav-btn.active:hover {
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.3) 0%, rgba(0, 123, 255, 0.3) 100%);
+    box-shadow: var(--glow-md), inset 0 1px 0 rgba(0, 245, 255, 0.3);
+  }
+
+  .nav-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 8px currentColor);
+  }
+
+  @media (min-width: 640px) {
+    .header-content {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-nav {
+      gap: var(--space-3);
+    }
+
+    .nav-btn {
+      flex-direction: row;
+      padding: var(--space-3) var(--space-6);
+      font-size: 0.7rem;
+      min-width: auto;
+    }
+
+    .nav-icon {
+      margin-right: var(--space-2);
+    }
+  }
+</style>

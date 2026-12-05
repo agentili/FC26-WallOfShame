@@ -1,0 +1,489 @@
+---
+interface Props {
+  players: Array<{
+    name: string;
+    matchesPlayed: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    winRate: number;
+    points: number;
+    currentStreak: number;
+    streakType: 'win' | 'loss' | 'draw' | 'none';
+  }>;
+  pairs: Array<{
+    pair: string;
+    players: [string, string];
+    matchesPlayed: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    winRate: number;
+    points: number;
+    currentStreak: number;
+    streakType: 'win' | 'loss' | 'draw' | 'none';
+  }>;
+  totalMatches: number;
+}
+const { players, pairs, totalMatches } = Astro.props;
+
+function getH2HValue(pair: string, opponent: string): string {
+  // This would need match data to compute properly
+  // For now return placeholder
+  return '—';
+}
+
+function getStreakIcon(type: string): string {
+  switch(type) {
+    case 'win': return '🔥';
+    case 'loss': return '📉';
+    case 'draw': return '➖';
+    default: return '—';
+  }
+}
+---
+<section class="stats-section" aria-labelledby="stats-title">
+  <header class="section-header">
+    <h2 id="stats-title" class="section-title">
+      <span class="title-icon" aria-hidden="true">📊</span>
+      Statistiche Complete
+    </h2>
+    <p class="section-subtitle">Analisi dettagliata di {totalMatches} partite</p>
+  </header>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid" role="list" aria-label="Riepilogo statistiche">
+    <article class="stat-card" role="listitem">
+      <span class="stat-icon" aria-hidden="true">⚽</span>
+      <div class="stat-content">
+        <span class="stat-value display-number mono">{totalMatches}</span>
+        <span class="stat-label">Partite Totali</span>
+      </div>
+    </article>
+    
+    <article class="stat-card" role="listitem">
+      <span class="stat-icon" aria-hidden="true">👑</span>
+      <div class="stat-content">
+        <span class="stat-value">{players[0]?.name || '—'}</span>
+        <span class="stat-label">Capocannoniere</span>
+      </div>
+    </article>
+    
+    <article class="stat-card" role="listitem">
+      <span class="stat-icon" aria-hidden="true">🤝</span>
+      <div class="stat-content">
+        <span class="stat-value">{pairs[0]?.players.join(' + ') || '—'}</span>
+        <span class="stat-label">Coppia d'Oro</span>
+      </div>
+    </article>
+    
+    <article class="stat-card" role="listitem">
+      <span class="stat-icon" aria-hidden="true">🔥</span>
+      <div class="stat-content">
+        <span class="stat-value display-number mono">
+          {Math.max(0, ...players.map(p => p.currentStreak * (p.streakType === 'win' ? 1 : 0)))}
+        </span>
+        <span class="stat-label">Streak Migliore</span>
+      </div>
+    </article>
+  </div>
+
+  <!-- Head to Head Matrix -->
+  <div class="h2h-section">
+    <h3 class="subsection-title">⚔️ Testa a Testa (Coppie)</h3>
+    <div class="h2h-table-container" role="region" aria-label="Matrice testa a testa coppie" tabindex="0">
+      <table class="h2h-table">
+        <thead>
+          <tr>
+            <th scope="col" class="h2h-corner">Coppia</th>
+            {['Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi', 'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'].map(pair => (
+              <th scope="col" class="h2h-pair-header" abbr={pair.replace('-', ' + ')}>
+                {pair.replace('-', '+')}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {['Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi', 'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'].map(pair => (
+            <tr>
+              <th scope="row" class="h2h-pair-label">
+                {pair.replace('-', ' + ')}
+              </th>
+              {['Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi', 'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'].map(opponent => (
+                <td class="h2h-cell" data-pair={pair} data-opponent={opponent}>
+                  {pair === opponent ? (
+                    <span class="h2h-self">—</span>
+                  ) : (
+                    <span class="h2h-value mono">{getH2HValue(pair, opponent)}</span>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="h2h-legend">V = Vittorie | S = Sconfitte | P = Pareggi (vs colonna)</p>
+  </div>
+
+  <!-- Player Details -->
+  <div class="player-details-section">
+    <h3 class="subsection-title">👤 Dettaglio Giocatori</h3>
+    <div class="player-cards">
+      {players.map(player => (
+        <article class="player-detail-card">
+          <header class="player-card-header">
+            <span class="player-card-name">{player.name}</span>
+            <span class={`player-card-streak streak-${player.streakType}`}>
+              {getStreakIcon(player.streakType)} {player.currentStreak > 0 ? player.currentStreak : '—'}
+            </span>
+          </header>
+          <div class="player-card-stats">
+            <div class="stat-row">
+              <span class="stat-name">Partite</span>
+              <span class="stat-value mono">{player.matchesPlayed}</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-name win">Vittorie</span>
+              <span class="stat-value win mono">{player.wins}</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-name draw">Pareggi</span>
+              <span class="stat-value draw mono">{player.draws}</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-name loss">Sconfitte</span>
+              <span class="stat-value loss mono">{player.losses}</span>
+            </div>
+            <div class="stat-row highlight">
+              <span class="stat-name">Win Rate</span>
+              <span class="stat-value mono">{player.winRate}%</span>
+            </div>
+            <div class="stat-row highlight">
+              <span class="stat-name">Punti</span>
+              <span class="stat-value display-number mono">{player.points}</span>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .stats-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: var(--space-4);
+    box-shadow: var(--shadow-md);
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: var(--space-5);
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--line-white);
+  }
+
+  .section-subtitle {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Summary Grid */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .stat-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    transition: all var(--transition-fast);
+  }
+
+  .stat-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stat-icon {
+    font-size: 1.5rem;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  }
+
+  .stat-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  /* H2H Section */
+  .h2h-section {
+    margin-bottom: var(--space-6);
+  }
+
+  .subsection-title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--grass-bright);
+    margin-bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .h2h-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 calc(var(--space-4) * -1) var(--space-4);
+    padding: 0 var(--space-4);
+  }
+
+  .h2h-table {
+    width: 100%;
+    min-width: 500px;
+    border-collapse: collapse;
+    font-size: 0.7rem;
+  }
+
+  .h2h-table th,
+  .h2h-table td {
+    padding: var(--space-2);
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+
+  .h2h-table thead th {
+    background: var(--pitch);
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--grass-bright);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .h2h-corner {
+    background: var(--pitch);
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .h2h-pair-header {
+    font-size: 0.6rem;
+    min-width: 70px;
+    white-space: nowrap;
+  }
+
+  .h2h-pair-label {
+    background: var(--bg-elevated);
+    font-weight: 600;
+    color: var(--text);
+    text-align: left;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  .h2h-cell {
+    background: var(--bg-card);
+  }
+
+  .h2h-self {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .h2h-value {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  .h2h-legend {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: var(--space-2);
+  }
+
+  /* Player Details */
+  .player-details-section {
+    margin-bottom: var(--space-4);
+  }
+
+  .player-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .player-detail-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    transition: all var(--transition-fast);
+  }
+
+  .player-detail-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .player-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .player-card-name {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .player-card-streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .streak-win {
+    background: rgba(74, 222, 128, 0.2);
+    color: var(--grass-bright);
+    border: 1px solid rgba(74, 222, 128, 0.3);
+  }
+
+  .streak-loss {
+    background: rgba(239, 68, 68, 0.2);
+    color: var(--card-red);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+
+  .streak-draw {
+    background: rgba(253, 224, 71, 0.2);
+    color: var(--line-yellow);
+    border: 1px solid rgba(253, 224, 71, 0.3);
+  }
+
+  .player-card-stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-row:last-child {
+    border-bottom: none;
+  }
+
+  .stat-row.highlight {
+    border-bottom: none;
+    margin-top: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 2px solid var(--grass);
+  }
+
+  .stat-name {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .stat-name.win { color: var(--grass-bright); }
+  .stat-name.loss { color: var(--card-red); }
+  .stat-name.draw { color: var(--line-yellow); }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .stat-value.win { color: var(--grass-bright); }
+  .stat-value.loss { color: var(--card-red); }
+  .stat-value.draw { color: var(--line-yellow); }
+
+  @media (max-width: 480px) {
+    .stats-section {
+      padding: var(--space-3);
+      border-radius: var(--radius-lg);
+    }
+
+    .summary-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .stat-card {
+      padding: var(--space-3);
+    }
+
+    .h2h-table-container {
+      margin: 0 calc(var(--space-3) * -1) var(--space-3);
+      padding: 0 var(--space-3);
+    }
+
+    .player-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

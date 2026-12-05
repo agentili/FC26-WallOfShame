@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  fc26-wall-of-shame:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fc26-wall-of-shame
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    volumes:
+      - fc26-data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  fc26-data:
+    driver: local
