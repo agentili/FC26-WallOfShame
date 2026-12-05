@@ -405,6 +405,13 @@ function renderHistory() {
               ${formatDate(match.date)}
             </time>
           </div>
+          <button
+            class="delete-btn"
+            data-match-id="${match.id}"
+            aria-label="Elimina partita del ${formatDate(match.date)}"
+          >
+            🗑️
+          </button>
         </div>
 
         <div class="match-teams">
@@ -484,16 +491,6 @@ function renderHistory() {
               </div>
             </div>
           `}
-        </div>
-
-        <div class="match-actions">
-          <button
-            class="delete-btn"
-            data-match-id="${match.id}"
-            aria-label="Elimina partita del ${formatDate(match.date)}"
-          >
-            🗑️
-          </button>
         </div>
       </article>
     `;
