@@ -78,7 +78,10 @@ const { pairs } = leaderboard;
                 <th scope="col" class="col-rank">POS</th>
                 <th scope="col" class="col-pair">SQUADRA</th>
                 <th scope="col" class="col-stats">V</th>
+                <th scope="col" class="col-stats">P</th>
+                <th scope="col" class="col-stats">S</th>
                 <th scope="col" class="col-stats">PG</th>
+                <th scope="col" class="col-stats">PT</th>
               </tr>
             </thead>
             <tbody id="leaderboard-body">
@@ -681,9 +684,9 @@ const { pairs } = leaderboard;
   }
 
   /* Column widths */
-  .col-rank { width: 70px; }
-  .col-pair { width: auto; min-width: 240px; }
-  .col-stats { width: 90px; text-align: center; }
+  .col-rank { width: 60px; }
+  .col-pair { width: auto; min-width: 200px; }
+  .col-stats { width: 70px; text-align: center; }
 
   /* Rank cell - Medal style */
   .rank-cell {
@@ -781,6 +784,21 @@ const { pairs } = leaderboard;
   .stat-value.wins { 
     color: var(--win-color) !important; 
     text-shadow: 0 0 15px rgba(57, 255, 20, 0.5);
+  }
+
+  .stat-value.draws { 
+    color: var(--draw-color) !important; 
+    text-shadow: 0 0 15px rgba(255, 107, 0, 0.5);
+  }
+
+  .stat-value.losses { 
+    color: var(--loss-color) !important; 
+    text-shadow: 0 0 15px rgba(255, 23, 68, 0.5);
+  }
+
+  .stat-value.points { 
+    color: var(--neon-cyan) !important; 
+    text-shadow: 0 0 15px rgba(0, 245, 255, 0.5);
   }
 
   /* ========================================
@@ -1510,20 +1528,251 @@ const { pairs } = leaderboard;
     color: var(--text-secondary);
   }
 
-  /* Responsive for history cards */
-  @media (max-width: 768px) {
-    .matches-grid {
-      grid-template-columns: 1fr;
-    }
+  /* ========================================
+     DAY-GROUP HISTORY LAYOUT
+     ======================================== */
+  .day-group {
+    background: linear-gradient(135deg, var(--pitch-700) 0%, var(--pitch-800) 100%);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    margin-bottom: var(--space-4);
+    box-shadow: var(--shadow-card);
+    animation: slide-up var(--transition-slow) ease-out backwards;
+  }
 
-    .match-card {
+  .day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.08) 0%, rgba(0, 123, 255, 0.08) 100%);
+    border-bottom: 1px solid rgba(0, 245, 255, 0.1);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+  }
+
+  .day-header:hover {
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.12) 0%, rgba(0, 123, 255, 0.12) 100%);
+  }
+
+  .day-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .day-date {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .day-full-date {
+    font-family: var(--font-primary);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-transform: capitalize;
+  }
+
+  .day-count {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--neon-green);
+    background: rgba(57, 255, 20, 0.15);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(57, 255, 20, 0.3);
+    align-self: flex-start;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .day-summary-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: transparent;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+
+  .day-summary-toggle:hover {
+    background: rgba(0, 245, 255, 0.1);
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+  }
+
+  .day-summary-toggle:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--neon-cyan), var(--glow-md);
+  }
+
+  .toggle-icon {
+    transition: transform var(--transition-fast);
+    font-size: 0.7rem;
+  }
+
+  .day-summary-toggle[aria-expanded="true"] .toggle-icon {
+    transform: rotate(180deg);
+  }
+
+  .day-summary {
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+  }
+
+  .day-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    min-width: 400px;
+  }
+
+  .day-summary-table thead {
+    border-bottom: 2px solid rgba(0, 245, 255, 0.2);
+  }
+
+  .day-summary-table th {
+    padding: var(--space-3) var(--space-2);
+    text-align: left;
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px rgba(0, 245, 255, 0.3);
+  }
+
+  .sum-col-pair { width: auto; min-width: 180px; }
+  .sum-col-stat { width: 60px; text-align: center; }
+
+  .day-summary-table tbody tr {
+    transition: background var(--transition-fast);
+  }
+
+  .day-summary-table tbody tr:hover {
+    background: rgba(0, 245, 255, 0.05);
+  }
+
+  .day-summary-table td {
+    padding: var(--space-3) var(--space-2);
+    border-bottom: 1px solid rgba(0, 245, 255, 0.05);
+    vertical-align: middle;
+  }
+
+  .day-summary-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .sum-pair-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: #ffffff;
+    font-size: 0.9rem;
+  }
+
+  .sum-stat {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .sum-stat.wins { color: var(--win-color); text-shadow: 0 0 10px rgba(57, 255, 20, 0.5); }
+  .sum-stat.draws { color: var(--draw-color); text-shadow: 0 0 10px rgba(255, 107, 0, 0.5); }
+  .sum-stat.losses { color: var(--loss-color); text-shadow: 0 0 10px rgba(255, 23, 68, 0.5); }
+
+  .day-matches {
+    padding: 0 var(--space-5) var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    border-top: 1px solid rgba(0, 245, 255, 0.1);
+    animation: slide-down var(--transition-base) ease-out;
+  }
+
+  @keyframes slide-down {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Match result badge in history header */
+  .match-result-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .result-teamA-win,
+  .result-teamB-win {
+    background: linear-gradient(135deg, rgba(57, 255, 20, 0.2) 0%, rgba(57, 255, 20, 0.1) 100%);
+    color: var(--win-color);
+    border: 1px solid rgba(57, 255, 20, 0.4);
+    box-shadow: 0 0 15px rgba(57, 255, 20, 0.2);
+  }
+
+  .result-draw {
+    background: linear-gradient(135deg, rgba(255, 107, 0, 0.2) 0%, rgba(255, 107, 0, 0.1) 100%);
+    color: var(--draw-color);
+    border: 1px solid rgba(255, 107, 0, 0.4);
+    box-shadow: 0 0 15px rgba(255, 107, 0, 0.2);
+  }
+
+  /* Responsive for history cards */
+
+  @media (max-width: 768px) {
+    .day-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
       padding: var(--space-4);
     }
 
-    .vs-score {
-      font-size: 1.5rem;
-      padding: var(--space-2) var(--space-4);
-      min-width: 80px;
+    .day-summary-toggle {
+      align-self: flex-end;
+    }
+
+    .day-summary {
+      padding: var(--space-3) var(--space-4);
+    }
+
+    .day-summary-table {
+      font-size: 0.8rem;
+      min-width: 360px;
+    }
+
+    .day-matches {
+      padding: 0 var(--space-4) var(--space-4);
+    }
+
+    .match-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
+    }
+
+    .match-teams {
+      gap: var(--space-2);
     }
 
     .team {

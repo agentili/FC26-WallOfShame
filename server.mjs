@@ -11,6 +11,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = join(__filename, '..');
 const DIST_DIR = join(__dirname, 'dist');
 const DATA_FILE = join(__dirname, 'data', 'matches.json');
+// Base path prefix (e.g., '/FC26/') - from env, defaults to /FC26/
+const BASE_PATH = process.env.BASE_PATH || '/FC26/';
+const BASE_PATH_REGEX = new RegExp(`^${BASE_PATH.replace(/\//g, '\\/')}`);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -306,6 +309,18 @@ async function serveStatic(req, res, url) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   
+  // Strip BASE_PATH prefix from pathname
+  let pathname = url.pathname;
+  if (BASE_PATH !== '/' && pathname.startsWith(BASE_PATH)) {
+    pathname = pathname.slice(BASE_PATH.length - 1); // Keep leading slash
+    url.pathname = pathname;
+  }
+  // Also handle exact BASE_PATH match (e.g., /FC26 -> /)
+  if (pathname === BASE_PATH.slice(0, -1)) {
+    url.pathname = '/';
+    pathname = '/';
+  }
+
   // CORS for API
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
@@ -316,15 +331,15 @@ const server = createServer(async (req, res) => {
     return res.end();
   }
 
-  // API routes
-  if (url.pathname === '/api/matches') {
+  // API routes (match against stripped pathname)
+  if (pathname === '/api/matches') {
     return handleApiMatches(req, res, url);
   }
-  if (url.pathname === '/api/leaderboard') {
+  if (pathname === '/api/leaderboard') {
     return handleApiLeaderboard(req, res);
   }
 
-  // Static files
+  // Static files (serveStatic uses url.pathname which is now stripped)
   return serveStatic(req, res, url);
 });
 

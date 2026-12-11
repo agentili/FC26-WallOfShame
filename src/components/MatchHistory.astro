@@ -12,7 +12,41 @@ interface Props {
 }
 const { matches } = Astro.props;
 
-function formatDate(dateStr: string): string {
+// All possible pairs
+const allPairs = [
+  'Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi',
+  'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'
+];
+
+function normalizePair(p1: string, p2: string): string {
+  return [p1, p2].sort().join('-');
+}
+
+function calculateWinner(result: string): 'teamA' | 'teamB' | 'draw' {
+  if (result === 'teamA_win') return 'teamA';
+  if (result === 'teamB_win') return 'teamB';
+  return 'draw';
+}
+
+function getPairResult(match: { teamA: [string, string]; teamB: [string, string]; result: string }, pairKey: string): 'W' | 'D' | 'L' | null {
+  const teamAPair = normalizePair(match.teamA[0], match.teamA[1]);
+  const teamBPair = normalizePair(match.teamB[0], match.teamB[1]);
+  const winner = calculateWinner(match.result);
+
+  if (pairKey === teamAPair) {
+    if (winner === 'teamA') return 'W';
+    if (winner === 'draw') return 'D';
+    return 'L';
+  }
+  if (pairKey === teamBPair) {
+    if (winner === 'teamB') return 'W';
+    if (winner === 'draw') return 'D';
+    return 'L';
+  }
+  return null;
+}
+
+function formatDateDisplay(dateStr: string): string {
   const date = new Date(dateStr + 'T00:00:00');
   return date.toLocaleDateString('it-IT', {
     weekday: 'short',
@@ -21,114 +55,103 @@ function formatDate(dateStr: string): string {
   }).toUpperCase();
 }
 
-function getResultClass(match: { result: string }): string {
-  return match.result.replace('_', '-');
+function getFullDateDisplay(dateStr: string): string {
+  const date = new Date(dateStr + 'T00:00:00');
+  return date.toLocaleDateString('it-IT', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).toUpperCase();
 }
 
-function getResultLabel(match: { result: string }): string {
-  switch (match.result) {
-    case 'teamA_win': return 'VITTORIA A';
-    case 'teamB_win': return 'VITTORIA B';
-    case 'draw': return 'PAREGGIO';
-    default: return match.result.toUpperCase();
-  }
-}
+// Group matches by date
+const matchesByDate = matches.reduce((acc, match) => {
+  if (!acc[match.date]) acc[match.date] = [];
+  acc[match.date].push(match);
+  return acc;
+}, {} as Record<string, typeof matches>);
 
-function getScore(match: { result: string }): string {
-  if (match.result === 'teamA_win') return '1 - 0';
-  if (match.result === 'teamB_win') return '0 - 1';
-  return '1 - 1';
-}
-
-function isWinner(match: { result: string; winner?: string }, team: string): boolean {
-  if (match.result === 'draw') return false;
-  return match.winner === team;
-}
-
-function getInitials(name: string): string {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-}
+// Sort dates descending (newest first)
+const sortedDates = Object.keys(matchesByDate).sort((a, b) => b.localeCompare(a));
 ---
 
 <section class="history-section" aria-labelledby="history-title">
   <header class="section-header">
     <h2 id="history-title" class="section-title">
       <span class="title-icon" aria-hidden="true">📜</span>
-      MATCH HISTORY
+      STORICO PARTITE
     </h2>
-    <p class="section-subtitle">{matches.length} MATCHES PLAYED</p>
+    <p class="section-subtitle">{matches.length} PARTITE GIOCATE</p>
   </header>
 
   {matches.length > 0 ? (
-    <div class="matches-grid" role="list" aria-label="Elenco partite">
-      {matches.map((match, index) => (
-        <article class="match-card" data-match-id={match.id} role="listitem" style={`animation-delay: ${index * 60}ms`}>
-          <div class="match-header">
-            <div class="match-meta">
-              <span class="match-number">#{matches.length - index}</span>
-              <time class="match-date" dateTime={match.date}>
-                {formatDate(match.date)}
-              </time>
-            </div>
-            <span class="match-result-badge result-{getResultClass(match)}">
-              {getResultLabel(match)}
-            </span>
-          </div>
+    <div class="matches-grid" role="list" aria-label="Elenco partite raggruppate per giorno">
+      {sortedDates.map((date) => {
+        const dayMatches = matchesByDate[date];
 
-          <div class="match-teams">
-            <div class="team team-a {isWinner(match, 'teamA') ? 'winner' : ''}">
-              <div class="team-header">
-                <span class="team-label">SQUADRA A</span>
-                {isWinner(match, 'teamA') && <span class="winner-badge">VINCITORE</span>}
-              </div>
-              <div class="team-players">
-                <div class="player-card">
-                  <span class="player-avatar">{getInitials(match.teamA[0])}</span>
-                  <span class="player-name">{match.teamA[0]}</span>
-                </div>
-                <div class="player-card">
-                  <span class="player-avatar">{getInitials(match.teamA[1])}</span>
-                  <span class="player-name">{match.teamA[1]}</span>
-                </div>
-              </div>
-            </div>
+        // Compute daily stats per pair
+        const dailyStats: Record<string, { W: number; D: number; L: number; matches: number }> = {};
+        for (const pairKey of allPairs) {
+          dailyStats[pairKey] = { W: 0, D: 0, L: 0, matches: 0 };
+        }
 
-            <div class="vs-divider" aria-hidden="true">
-              <div class="vs-center">
-                <span class="vs-score">{getScore(match)}</span>
-                <span class="vs-label">VS</span>
-              </div>
-            </div>
+        for (const match of dayMatches) {
+          for (const pairKey of allPairs) {
+            const result = getPairResult(match, pairKey);
+            if (result) {
+              dailyStats[pairKey][result]++;
+              dailyStats[pairKey].matches++;
+            }
+          }
+        }
 
-            <div class="team team-b {isWinner(match, 'teamB') ? 'winner' : ''}">
-              <div class="team-header">
-                <span class="team-label">SQUADRA B</span>
-                {isWinner(match, 'teamB') && <span class="winner-badge">VINCITORE</span>}
-              </div>
-              <div class="team-players">
-                <div class="player-card">
-                  <span class="player-avatar">{getInitials(match.teamB[0])}</span>
-                  <span class="player-name">{match.teamB[0]}</span>
-                </div>
-                <div class="player-card">
-                  <span class="player-avatar">{getInitials(match.teamB[1])}</span>
-                  <span class="player-name">{match.teamB[1]}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+        // Filter pairs that played on this day
+        const activePairs = allPairs.filter(p => dailyStats[p].matches > 0);
 
-          <div class="match-actions">
-            <button
-              class="delete-btn"
-              data-match-id={match.id}
-              aria-label={`Elimina partita del ${formatDate(match.date)}`}
-            >
-              🗑️
-            </button>
-          </div>
-        </article>
-      ))}
+        return (
+          <section class="day-group" data-date={date}>
+            <header class="day-header">
+              <div class="day-info">
+                <time class="day-date" dateTime={date}>{formatDateDisplay(date)}</time>
+                <span class="day-full-date">{getFullDateDisplay(date)}</span>
+                <span class="day-count">{dayMatches.length} {dayMatches.length === 1 ? 'PARTITA' : 'PARTITE'}</span>
+              </div>
+            </header>
+
+            <div class="day-summary">
+              <table class="day-summary-table" role="table" aria-label={`Riepilogo ${formatDateDisplay(date)}`}>
+                <thead>
+                  <tr>
+                    <th scope="col" class="sum-col-pair">SQUADRA</th>
+                    <th scope="col" class="sum-col-stat">V</th>
+                    <th scope="col" class="sum-col-stat">P</th>
+                    <th scope="col" class="sum-col-stat">S</th>
+                    <th scope="col" class="sum-col-stat">PG</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activePairs.map((pairKey) => {
+                    const stats = dailyStats[pairKey];
+                    const [p1, p2] = pairKey.split('-');
+                    return (
+                      <tr>
+                        <td class="sum-col-pair">
+                          <span class="sum-pair-name">{p1} + {p2}</span>
+                        </td>
+                        <td class="sum-col-stat"><span class="sum-stat wins">{stats.W}</span></td>
+                        <td class="sum-col-stat"><span class="sum-stat draws">{stats.D}</span></td>
+                        <td class="sum-col-stat"><span class="sum-stat losses">{stats.L}</span></td>
+                        <td class="sum-col-stat"><span class="sum-stat">{stats.matches}</span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })}
     </div>
   ) : (
     <div class="empty-state">
@@ -202,371 +225,133 @@ function getInitials(name: string): string {
 
   /* Card Grid Layout */
   .matches-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: var(--space-4);
   }
 
-  .match-card {
+  /* ========================================
+     DAY-GROUP HISTORY LAYOUT
+     ======================================== */
+  .day-group {
     background: linear-gradient(135deg, var(--pitch-700) 0%, var(--pitch-800) 100%);
     border: 1px solid var(--card-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-5);
-    transition: all var(--transition-base);
-    animation: slide-up var(--transition-slow) ease-out backwards;
-    display: flex;
-    flex-direction: column;
-    position: relative;
+    border-radius: var(--radius-xl);
     overflow: hidden;
+    box-shadow: var(--shadow-card);
+    animation: slide-up var(--transition-slow) ease-out backwards;
   }
 
-  .match-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green), var(--neon-blue));
-    background-size: 200% 100%;
-    animation: border-flow 3s linear infinite;
-    opacity: 0;
-    transition: opacity var(--transition-fast);
-  }
-
-  @keyframes border-flow {
-    0% { background-position: 0% 50%; }
-    100% { background-position: 200% 50%; }
-  }
-
-  @keyframes slide-up {
-    from {
-      opacity: 0;
-      transform: translateY(30px) scale(0.97);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
-  .match-card:hover {
-    border-color: var(--card-border-bright);
-    box-shadow: var(--shadow-elevated), var(--glow-md);
-    transform: translateY(-4px);
-  }
-
-  .match-card:hover::before {
-    opacity: 1;
-  }
-
-  .match-card.deleting {
-    opacity: 0;
-    transform: translateX(30px) scale(0.95);
-    pointer-events: none;
-  }
-
-  .match-header {
+  .day-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: var(--space-4);
-    padding-bottom: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.08) 0%, rgba(0, 123, 255, 0.08) 100%);
     border-bottom: 1px solid rgba(0, 245, 255, 0.1);
   }
 
-  .match-meta {
+  .day-info {
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
+    flex-direction: column;
+    gap: var(--space-1);
   }
 
-  .match-number {
+  .day-date {
     font-family: var(--font-display);
-    font-size: 0.75rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: var(--neon-cyan);
-    background: rgba(0, 245, 255, 0.1);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
-    border: 1px solid rgba(0, 245, 255, 0.3);
-    letter-spacing: 0.05em;
-  }
-
-  .match-date {
-    font-family: var(--font-display);
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-secondary);
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
 
-  .match-result-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+  .day-full-date {
+    font-family: var(--font-primary);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-transform: capitalize;
+  }
+
+  .day-count {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--neon-green);
+    background: rgba(57, 255, 20, 0.15);
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-pill);
+    border: 1px solid rgba(57, 255, 20, 0.3);
+    align-self: flex-start;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .day-summary {
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+  }
+
+  .day-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    min-width: 400px;
+  }
+
+  .day-summary-table thead {
+    border-bottom: 2px solid rgba(0, 245, 255, 0.2);
+  }
+
+  .day-summary-table th {
+    padding: var(--space-3) var(--space-2);
+    text-align: left;
     font-family: var(--font-display);
     font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px rgba(0, 245, 255, 0.3);
   }
 
-  .result-teamA_win,
-  .result-teamB_win {
-    background: linear-gradient(135deg, rgba(57, 255, 20, 0.2) 0%, rgba(57, 255, 20, 0.1) 100%);
-    color: var(--win-color);
-    border: 1px solid rgba(57, 255, 20, 0.4);
-    box-shadow: 0 0 15px rgba(57, 255, 20, 0.2);
+  .sum-col-pair { width: auto; min-width: 180px; }
+  .sum-col-stat { width: 60px; text-align: center; }
+
+  .day-summary-table tbody tr {
+    transition: background var(--transition-fast);
   }
 
-  .result-draw {
-    background: linear-gradient(135deg, rgba(255, 107, 0, 0.2) 0%, rgba(255, 107, 0, 0.1) 100%);
-    color: var(--draw-color);
-    border: 1px solid rgba(255, 107, 0, 0.4);
-    box-shadow: 0 0 15px rgba(255, 107, 0, 0.2);
+  .day-summary-table tbody tr:hover {
+    background: rgba(0, 245, 255, 0.05);
   }
 
-  .match-teams {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    flex: 1;
+  .day-summary-table td {
+    padding: var(--space-3) var(--space-2);
+    border-bottom: 1px solid rgba(0, 245, 255, 0.05);
+    vertical-align: middle;
   }
 
-  .team {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-4);
-    background: linear-gradient(135deg, rgba(0, 245, 255, 0.04) 0%, rgba(0, 123, 255, 0.04) 100%);
-    border-radius: var(--radius-lg);
-    position: relative;
-    transition: all var(--transition-base);
-    border: 1px solid transparent;
-    overflow: hidden;
+  .day-summary-table tbody tr:last-child td {
+    border-bottom: none;
   }
 
-  .team::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 4px;
-    opacity: 0.6;
-    transition: opacity var(--transition-fast), width var(--transition-fast);
-  }
-
-  .team.team-a::before {
-    background: linear-gradient(180deg, var(--neon-cyan), var(--neon-green));
-  }
-
-  .team.team-b::before {
-    background: linear-gradient(180deg, var(--neon-orange), var(--neon-red));
-  }
-
-  .team:hover::before {
-    opacity: 1;
-    width: 6px;
-  }
-
-  .team.team-a {
-    box-shadow: inset 0 0 30px rgba(0, 245, 255, 0.03);
-  }
-
-  .team.team-b {
-    box-shadow: inset 0 0 30px rgba(255, 107, 0, 0.03);
-  }
-
-  .team.winner {
-    background: linear-gradient(135deg, rgba(57, 255, 20, 0.1) 0%, rgba(57, 255, 20, 0.05) 100%);
-    border-color: rgba(57, 255, 20, 0.3);
-    box-shadow: 
-      inset 0 0 40px rgba(57, 255, 20, 0.08),
-      0 0 20px rgba(57, 255, 20, 0.15);
-  }
-
-  .team.winner::before {
-    opacity: 1;
-    width: 6px;
-    background: linear-gradient(180deg, var(--win-color), var(--neon-green));
-    box-shadow: 0 0 15px var(--win-color);
-  }
-
-  .team-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--space-2);
-  }
-
-  .team-label {
-    font-family: var(--font-primary);
-    font-size: 0.6rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
-    color: var(--text-dim);
-  }
-
-  .winner-badge {
-    font-family: var(--font-display);
-    font-size: 0.6rem;
-    font-weight: 700;
-    color: var(--pitch-900);
-    background: linear-gradient(135deg, var(--gold) 0%, #ffed4e 50%, var(--gold) 100%);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    box-shadow: var(--glow-gold);
-    animation: winner-badge-pulse 2s ease-in-out infinite;
-  }
-
-  @keyframes winner-badge-pulse {
-    0%, 100% { box-shadow: var(--glow-gold); }
-    50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 0 40px rgba(255, 215, 0, 0.3); }
-  }
-
-  .team-players {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .player-card {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: var(--radius-md);
-    border: 1px solid rgba(255, 255, 255, 0.03);
-    transition: all var(--transition-fast);
-  }
-
-  .player-card:hover {
-    background: rgba(0, 245, 255, 0.08);
-    border-color: rgba(0, 245, 255, 0.2);
-    transform: translateX(4px);
-  }
-
-  .player-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-display);
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--pitch-900);
-    flex-shrink: 0;
-    box-shadow: 0 0 15px currentColor;
-  }
-
-  .player-card:first-child .player-avatar {
-    background: linear-gradient(135deg, var(--neon-cyan) 0%, var(--neon-green) 100%);
-  }
-
-  .player-card:last-child .player-avatar {
-    background: linear-gradient(135deg, var(--neon-blue) 0%, var(--neon-purple) 100%);
-  }
-
-  .player-name {
+  .sum-pair-name {
     font-family: var(--font-display);
     font-weight: 600;
     color: #ffffff;
+    font-size: 0.9rem;
+  }
+
+  .sum-stat {
+    font-family: var(--font-display);
     font-size: 1rem;
-    letter-spacing: 0.01em;
-  }
-
-  .vs-divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-2);
-  }
-
-  .vs-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .vs-score {
-    font-family: var(--font-display);
-    font-size: 1.75rem;
     font-weight: 700;
-    color: var(--neon-cyan);
-    background: linear-gradient(135deg, var(--pitch-700) 0%, var(--pitch-800) 100%);
-    padding: var(--space-2) var(--space-5);
-    border-radius: var(--radius-pill);
-    border: 2px solid var(--neon-cyan);
-    min-width: 100px;
-    text-align: center;
-    text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
-    box-shadow: 
-      0 0 20px rgba(0, 245, 255, 0.3),
-      inset 0 0 20px rgba(0, 245, 255, 0.1);
-    animation: score-pulse 2s ease-in-out infinite;
   }
 
-  @keyframes score-pulse {
-    0%, 100% { box-shadow: 0 0 20px rgba(0, 245, 255, 0.3), inset 0 0 20px rgba(0, 245, 255, 0.1); }
-    50% { box-shadow: 0 0 30px rgba(0, 245, 255, 0.5), inset 0 0 30px rgba(0, 245, 255, 0.2); }
-  }
-
-  .vs-label {
-    font-family: var(--font-display);
-    font-size: 0.6rem;
-    font-weight: 700;
-    color: var(--neon-cyan);
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    text-shadow: 0 0 10px rgba(0, 245, 255, 0.5);
-  }
-
-  .match-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 1px solid rgba(0, 245, 255, 0.1);
-  }
-
-  .delete-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text-dim);
-    font-size: 1.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all var(--transition-fast);
-    border: 1px solid transparent;
-  }
-
-  .delete-btn:hover {
-    background: rgba(255, 23, 68, 0.15);
-    color: var(--neon-red);
-    border-color: var(--neon-red);
-    box-shadow: var(--glow-sm);
-    transform: scale(1.1) rotate(10deg);
-  }
-
-  .delete-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--neon-red), var(--glow-md);
-  }
+  .sum-stat.wins { color: var(--win-color); text-shadow: 0 0 10px rgba(57, 255, 20, 0.5); }
+  .sum-stat.draws { color: var(--draw-color); text-shadow: 0 0 10px rgba(255, 107, 0, 0.5); }
+  .sum-stat.losses { color: var(--loss-color); text-shadow: 0 0 10px rgba(255, 23, 68, 0.5); }
 
   .empty-state {
     display: flex;
@@ -576,7 +361,7 @@ function getInitials(name: string): string {
     padding: var(--space-12) var(--space-6);
     text-align: center;
     color: var(--text-secondary);
-    grid-column: 1 / -1;
+    width: 100%;
   }
 
   .empty-trophy {
@@ -608,22 +393,25 @@ function getInitials(name: string): string {
 
   /* Responsive */
   @media (max-width: 768px) {
-    .matches-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .match-card {
+    .day-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
       padding: var(--space-4);
     }
 
-    .vs-score {
-      font-size: 1.5rem;
-      padding: var(--space-2) var(--space-4);
-      min-width: 80px;
+    .day-summary {
+      padding: var(--space-3) var(--space-4);
     }
 
-    .team {
-      padding: var(--space-3);
+    .day-summary-table {
+      font-size: 0.8rem;
+      min-width: 360px;
     }
+  }
+
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(30px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
 </style>

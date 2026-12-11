@@ -506,6 +506,7 @@ const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    flex-wrap: nowrap !important;
   }
 
   .player-select-wrapper {
@@ -785,7 +786,7 @@ const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
     }
 
     .team-players {
-      flex-wrap: wrap;
+      flex-wrap: nowrap !important;
       gap: var(--space-1);
     }
 

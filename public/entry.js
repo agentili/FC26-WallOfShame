@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     card?.classList.add('deleting');
 
     try {
-      const response = await fetch(`/api/matches?id=${matchId}`, {
+      const response = await fetch(`api/matches?id=${matchId}`, {
         method: 'DELETE'
       });
 
@@ -75,8 +75,8 @@ async function loadAllData() {
   setLoading(true);
   try {
     const [matchesRes, leaderboardRes] = await Promise.all([
-      fetch('/api/matches', { cache: 'no-store' }),
-      fetch('/api/leaderboard', { cache: 'no-store' })
+      fetch('api/matches', { cache: 'no-store' }),
+      fetch('api/leaderboard', { cache: 'no-store' })
     ]);
 
     // Check response status
@@ -177,7 +177,10 @@ function renderDashboard() {
           </div>
         </td>
         <td class="col-stats"><span class="stat-value wins">${pair.wins}</span></td>
+        <td class="col-stats"><span class="stat-value draws">${pair.draws}</span></td>
+        <td class="col-stats"><span class="stat-value losses">${pair.losses}</span></td>
         <td class="col-stats"><span class="stat-value">${pair.matchesPlayed}</span></td>
+        <td class="col-stats"><span class="stat-value points">${pair.points}</span></td>
       </tr>
     `).join('');
   } else {
@@ -379,123 +382,14 @@ if (document.readyState === 'loading') {
   if (dashboard) dashboard.hidden = false;
 }
 
-// History Rendering - New FC26 Card Design (matches MatchHistory.astro)
-// Shows only the winning team (or both for draws)
+// History Rendering - Grouped by Day with Daily Pair Summaries
 function renderHistory() {
   const container = viewContainers.history;
   if (!container) return;
 
   const matchesList = container.querySelector('.matches-grid') || container;
 
-  if (matches.length > 0) {
-    matchesList.innerHTML = matches.map((match, index) => {
-      const winner = calculateWinner(match.result);
-      const isDraw = winner === 'draw';
-      const winningTeam = winner === 'teamA' ? match.teamA : match.teamB;
-      const winningTeamKey = winner === 'teamA' ? 'teamA' : 'teamB';
-      const losingTeam = winner === 'teamA' ? match.teamB : match.teamA;
-      const losingTeamKey = winner === 'teamA' ? 'teamB' : 'teamA';
-
-      return `
-      <article class="match-card" data-match-id="${match.id}" role="listitem" style="animation-delay: ${index * 60}ms">
-        <div class="match-header">
-          <div class="match-meta">
-            <span class="match-number">#${matches.length - index}</span>
-            <time class="match-date" dateTime="${match.date}">
-              ${formatDate(match.date)}
-            </time>
-          </div>
-          <button
-            class="delete-btn"
-            data-match-id="${match.id}"
-            aria-label="Elimina partita del ${formatDate(match.date)}"
-          >
-            🗑️
-          </button>
-        </div>
-
-        <div class="match-teams">
-          ${isDraw ? `
-            <!-- Pareggio: mostra entrambe le squadre -->
-            <div class="team team-a">
-              <div class="team-header">
-                <span class="team-label">SQUADRA A</span>
-              </div>
-              <div class="team-players">
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(match.teamA[0])}</span>
-                  <span class="player-name">${match.teamA[0]}</span>
-                </div>
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(match.teamA[1])}</span>
-                  <span class="player-name">${match.teamA[1]}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="vs-divider" aria-hidden="true">
-              <div class="vs-center">
-                <span class="vs-score">${getScore(match)}</span>
-                <span class="vs-label">VS</span>
-              </div>
-            </div>
-
-            <div class="team team-b">
-              <div class="team-header">
-                <span class="team-label">SQUADRA B</span>
-              </div>
-              <div class="team-players">
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(match.teamB[0])}</span>
-                  <span class="player-name">${match.teamB[0]}</span>
-                </div>
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(match.teamB[1])}</span>
-                  <span class="player-name">${match.teamB[1]}</span>
-                </div>
-              </div>
-            </div>
-          ` : `
-            <!-- Vittoria: mostra solo la squadra vincitrice -->
-            <div class="team ${winningTeamKey} winner">
-              <div class="team-header">
-                <span class="team-label">${winningTeamKey === 'teamA' ? 'SQUADRA A' : 'SQUADRA B'}</span>
-                <span class="winner-badge">VINCITORE</span>
-              </div>
-              <div class="team-players">
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(winningTeam[0])}</span>
-                  <span class="player-name">${winningTeam[0]}</span>
-                </div>
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(winningTeam[1])}</span>
-                  <span class="player-name">${winningTeam[1]}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Squadra perdente nascosta (collapsed) -->
-            <div class="team ${losingTeamKey} loser collapsed">
-              <div class="team-header">
-                <span class="team-label">${losingTeamKey === 'teamA' ? 'SQUADRA A' : 'SQUADRA B'}</span>
-              </div>
-              <div class="team-players">
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(losingTeam[0])}</span>
-                  <span class="player-name">${losingTeam[0]}</span>
-                </div>
-                <div class="player-card">
-                  <span class="player-avatar">${getInitials(losingTeam[1])}</span>
-                  <span class="player-name">${losingTeam[1]}</span>
-                </div>
-              </div>
-            </div>
-          `}
-        </div>
-      </article>
-    `;
-    }).join('');
-  } else {
+  if (matches.length === 0) {
     matchesList.innerHTML = `
       <div class="empty-state">
         <div class="empty-trophy" aria-hidden="true">📜</div>
@@ -503,5 +397,128 @@ function renderHistory() {
         <p class="empty-hint">La prima partita che aggiungi apparirà qui</p>
       </div>
     `;
+    return;
   }
+
+  // Group matches by date
+  const matchesByDate = matches.reduce((acc, match) => {
+    if (!acc[match.date]) acc[match.date] = [];
+    acc[match.date].push(match);
+    return acc;
+  }, {});
+
+  // Sort dates descending (newest first)
+  const sortedDates = Object.keys(matchesByDate).sort((a, b) => b.localeCompare(a));
+
+  // All possible pairs
+  const allPairs = [
+    'Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi',
+    'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'
+  ];
+
+  function normalizePair(p1, p2) {
+    return [p1, p2].sort().join('-');
+  }
+
+  function getPairResult(match, pairKey) {
+    const teamAPair = normalizePair(match.teamA[0], match.teamA[1]);
+    const teamBPair = normalizePair(match.teamB[0], match.teamB[1]);
+    const winner = calculateWinner(match.result);
+    
+    if (pairKey === teamAPair) {
+      if (winner === 'teamA') return 'W';
+      if (winner === 'draw') return 'D';
+      return 'L';
+    }
+    if (pairKey === teamBPair) {
+      if (winner === 'teamB') return 'W';
+      if (winner === 'draw') return 'D';
+      return 'L';
+    }
+    return null; // Pair not in this match
+  }
+
+  function formatDateDisplay(dateStr) {
+    const date = new Date(dateStr + 'T00:00:00');
+    return date.toLocaleDateString('it-IT', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short'
+    }).toUpperCase();
+  }
+
+  function getFullDateDisplay(dateStr) {
+    const date = new Date(dateStr + 'T00:00:00');
+    return date.toLocaleDateString('it-IT', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).toUpperCase();
+  }
+
+  matchesList.innerHTML = sortedDates.map(date => {
+    const dayMatches = matchesByDate[date];
+    
+    // Compute daily stats per pair
+    const dailyStats = {};
+    for (const pairKey of allPairs) {
+      dailyStats[pairKey] = { W: 0, D: 0, L: 0, matches: 0 };
+    }
+    
+    for (const match of dayMatches) {
+      for (const pairKey of allPairs) {
+        const result = getPairResult(match, pairKey);
+        if (result) {
+          dailyStats[pairKey][result]++;
+          dailyStats[pairKey].matches++;
+        }
+      }
+    }
+
+    // Filter pairs that played on this day
+    const activePairs = allPairs.filter(p => dailyStats[p].matches > 0);
+
+    return `
+      <section class="day-group" data-date="${date}">
+        <header class="day-header">
+          <div class="day-info">
+            <time class="day-date" dateTime="${date}">${formatDateDisplay(date)}</time>
+            <span class="day-full-date">${getFullDateDisplay(date)}</span>
+            <span class="day-count">${dayMatches.length} ${dayMatches.length === 1 ? 'PARTITA' : 'PARTITE'}</span>
+          </div>
+        </header>
+        <div class="day-summary">
+          <table class="day-summary-table" role="table" aria-label="Riepilogo ${formatDateDisplay(date)}">
+            <thead>
+              <tr>
+                <th scope="col" class="sum-col-pair">SQUADRA</th>
+                <th scope="col" class="sum-col-stat">V</th>
+                <th scope="col" class="sum-col-stat">P</th>
+                <th scope="col" class="sum-col-stat">S</th>
+                <th scope="col" class="sum-col-stat">PG</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${activePairs.map(pairKey => {
+                const stats = dailyStats[pairKey];
+                const [p1, p2] = pairKey.split('-');
+                return `
+                  <tr>
+                    <td class="sum-col-pair">
+                      <span class="sum-pair-name">${p1} + ${p2}</span>
+                    </td>
+                    <td class="sum-col-stat"><span class="sum-stat wins">${stats.W}</span></td>
+                    <td class="sum-col-stat"><span class="sum-stat draws">${stats.D}</span></td>
+                    <td class="sum-col-stat"><span class="sum-stat losses">${stats.L}</span></td>
+                    <td class="sum-col-stat"><span class="sum-stat">${stats.matches}</span></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }).join('');
 }
