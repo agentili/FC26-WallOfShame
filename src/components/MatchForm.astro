@@ -602,6 +602,8 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
   .result-buttons {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
+    align-items: stretch;
+    width: 100%;
     gap: var(--space-2);
   }
 
@@ -609,6 +611,10 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
     gap: var(--space-1);
     padding: var(--space-3) var(--space-2);
     background: linear-gradient(135deg, var(--pitch-700) 0%, var(--pitch-800) 100%);
@@ -657,7 +663,6 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
     border-color: var(--win-color);
     color: var(--pitch-900);
     box-shadow: var(--glow-md), inset 0 1px 0 rgba(255,255,255,0.2);
-    transform: scale(1.02);
   }
 
   .result-btn.active::before {
@@ -783,7 +788,18 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
     }
 
     .result-buttons {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-1);
+    }
+
+    .result-btn {
+      padding: var(--space-3) var(--space-1);
+      font-size: 0.6rem;
+      letter-spacing: 0.03em;
+    }
+
+    .result-icon {
+      font-size: 1rem;
     }
 
     .match-form {
