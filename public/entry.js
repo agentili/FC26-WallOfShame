@@ -186,12 +186,12 @@ function renderDashboard() {
             <span class="pair-name">${pair.players[0]} + ${pair.players[1]}</span>
           </div>
         </td>
+        <td class="col-stats"><span class="stat-value">${pair.matchesPlayed > 0 ? (pair.points / pair.matchesPlayed).toFixed(2).replace('.', ',') : '0,00'}</span></td>
+        <td class="col-stats"><span class="stat-value points">${pair.points}</span></td>
+        <td class="col-stats"><span class="stat-value">${pair.matchesPlayed}</span></td>
         <td class="col-stats"><span class="stat-value wins">${pair.wins}</span></td>
         <td class="col-stats"><span class="stat-value draws">${pair.draws}</span></td>
         <td class="col-stats"><span class="stat-value losses">${pair.losses}</span></td>
-        <td class="col-stats"><span class="stat-value">${pair.matchesPlayed}</span></td>
-        <td class="col-stats"><span class="stat-value points">${pair.points}</span></td>
-        <td class="col-stats"><span class="stat-value">${pair.matchesPlayed > 0 ? (pair.points / pair.matchesPlayed).toFixed(2).replace('.', ',') : '0,00'}</span></td>
       </tr>
     `).join('');
   } else {
