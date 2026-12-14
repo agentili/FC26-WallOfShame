@@ -1,28 +1,72 @@
 /**
  * FC26 Wall of Shame - Type Definitions
- * 4 giocatori fissi: Alessandro, Lorenzo, Aldo, Luigi
+ * 8 giocatori fissi: Alessandro, Lorenzo, Aldo, Luigi, Alessio, Roberto, Flavio, Matteo
  */
 
-export type PlayerName = 'Alessandro' | 'Lorenzo' | 'Aldo' | 'Luigi';
+export type PlayerName = 'Alessandro' | 'Lorenzo' | 'Aldo' | 'Luigi' | 'Alessio' | 'Roberto' | 'Flavio' | 'Matteo';
 
-export const PLAYERS: PlayerName[] = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'];
+export const PLAYERS: PlayerName[] = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
 
-// Tutte le 6 coppie possibili (ordinate alfabeticamente per consistenza)
+// Tutte le 28 coppie possibili (ogni coppia ordinata alfabeticamente per consistenza con normalizePair)
 export type PairKey =
-  | 'Alessandro-Aldo'
   | 'Alessandro-Lorenzo'
+  | 'Aldo-Alessandro'
   | 'Alessandro-Luigi'
+  | 'Alessandro-Alessio'
+  | 'Alessandro-Roberto'
+  | 'Alessandro-Flavio'
+  | 'Alessandro-Matteo'
   | 'Aldo-Lorenzo'
+  | 'Lorenzo-Luigi'
+  | 'Alessio-Lorenzo'
+  | 'Lorenzo-Roberto'
+  | 'Flavio-Lorenzo'
+  | 'Lorenzo-Matteo'
   | 'Aldo-Luigi'
-  | 'Lorenzo-Luigi';
+  | 'Aldo-Alessio'
+  | 'Aldo-Roberto'
+  | 'Aldo-Flavio'
+  | 'Aldo-Matteo'
+  | 'Alessio-Luigi'
+  | 'Luigi-Roberto'
+  | 'Flavio-Luigi'
+  | 'Luigi-Matteo'
+  | 'Alessio-Roberto'
+  | 'Alessio-Flavio'
+  | 'Alessio-Matteo'
+  | 'Flavio-Roberto'
+  | 'Matteo-Roberto'
+  | 'Flavio-Matteo';
 
 export const ALL_PAIRS: PairKey[] = [
-  'Alessandro-Aldo',
   'Alessandro-Lorenzo',
+  'Aldo-Alessandro',
   'Alessandro-Luigi',
+  'Alessandro-Alessio',
+  'Alessandro-Roberto',
+  'Alessandro-Flavio',
+  'Alessandro-Matteo',
   'Aldo-Lorenzo',
+  'Lorenzo-Luigi',
+  'Alessio-Lorenzo',
+  'Lorenzo-Roberto',
+  'Flavio-Lorenzo',
+  'Lorenzo-Matteo',
   'Aldo-Luigi',
-  'Lorenzo-Luigi'
+  'Aldo-Alessio',
+  'Aldo-Roberto',
+  'Aldo-Flavio',
+  'Aldo-Matteo',
+  'Alessio-Luigi',
+  'Luigi-Roberto',
+  'Flavio-Luigi',
+  'Luigi-Matteo',
+  'Alessio-Roberto',
+  'Alessio-Flavio',
+  'Alessio-Matteo',
+  'Flavio-Roberto',
+  'Matteo-Roberto',
+  'Flavio-Matteo'
 ];
 
 export function normalizePair(p1: PlayerName, p2: PlayerName): PairKey {

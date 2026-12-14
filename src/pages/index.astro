@@ -4,15 +4,16 @@ import Header from '../components/Header.astro';
 import MatchForm from '../components/MatchForm.astro';
 import MatchHistory from '../components/MatchHistory.astro';
 
-// 6 coppie fisse
-const ALL_PAIRS = [
-  { pair: 'Alessandro-Aldo', players: ['Alessandro', 'Aldo'] },
-  { pair: 'Alessandro-Lorenzo', players: ['Alessandro', 'Lorenzo'] },
-  { pair: 'Alessandro-Luigi', players: ['Alessandro', 'Luigi'] },
-  { pair: 'Aldo-Lorenzo', players: ['Aldo', 'Lorenzo'] },
-  { pair: 'Aldo-Luigi', players: ['Aldo', 'Luigi'] },
-  { pair: 'Lorenzo-Luigi', players: ['Lorenzo', 'Luigi'] }
-];
+// 8 giocatori fissi, in ordine di visualizzazione
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
+
+// 28 coppie possibili (chiave canonica = coppia ordinata alfabeticamente)
+const ALL_PAIRS = PLAYERS.flatMap((p1, i) =>
+  PLAYERS.slice(i + 1).map((p2) => {
+    const players = [p1, p2].sort();
+    return { pair: players.join('-'), players };
+  })
+);
 
 // Empty initial data - will be populated client-side
 const matches = [];
@@ -68,7 +69,7 @@ const { pairs } = leaderboard;
             <span class="title-icon" aria-hidden="true">🏆</span>
             DIVISION RIVALS
           </h2>
-          <p class="section-subtitle">6 SQUADRE • STAGIONE 2026</p>
+          <p class="section-subtitle" id="pairs-subtitle">{ALL_PAIRS.length} SQUADRE • STAGIONE 2026</p>
         </header>
 
         <div class="leaderboard-table-wrapper" id="leaderboard-table-wrapper" hidden>

@@ -27,6 +27,9 @@ interface Props {
 }
 const { players, pairs, totalMatches } = Astro.props;
 
+// Tutte le coppie presenti nella classifica (28 con 8 giocatori)
+const pairKeys = pairs.map(p => p.pair);
+
 function getH2HValue(pair: string, opponent: string): string {
   // This would need match data to compute properly
   // For now return placeholder
@@ -96,7 +99,7 @@ function getStreakIcon(type: string): string {
         <thead>
           <tr>
             <th scope="col" class="h2h-corner">Coppia</th>
-            {['Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi', 'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'].map(pair => (
+            {pairKeys.map(pair => (
               <th scope="col" class="h2h-pair-header" abbr={pair.replace('-', ' + ')}>
                 {pair.replace('-', '+')}
               </th>
@@ -104,12 +107,12 @@ function getStreakIcon(type: string): string {
           </tr>
         </thead>
         <tbody>
-          {['Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi', 'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'].map(pair => (
+          {pairKeys.map(pair => (
             <tr>
               <th scope="row" class="h2h-pair-label">
                 {pair.replace('-', ' + ')}
               </th>
-              {['Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi', 'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'].map(opponent => (
+              {pairKeys.map(opponent => (
                 <td class="h2h-cell" data-pair={pair} data-opponent={opponent}>
                   {pair === opponent ? (
                     <span class="h2h-self">—</span>

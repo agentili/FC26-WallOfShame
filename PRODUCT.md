@@ -12,7 +12,7 @@ Astro (static site generation with islands for interactive components), vanilla 
 
 ## Users
 
-**Primario:** Alessandro, Lorenzo, Aldo, Luigi — quattro amici che giocano quotidianamente a FC26 e vogliono tracciare i risultati per scoprire chi è il più forte e quale coppia vince di più.
+**Primario:** Alessandro, Lorenzo, Aldo, Luigi, Alessio, Roberto, Flavio, Matteo — otto amici che giocano quotidianamente a FC26 e vogliono tracciare i risultati per scoprire chi è il più forte e quale coppia vince di più.
 
 **Situazione:** giocano partite tutti i giorni, si dividono in coppie (2v2), vogliono registrare velocemente il risultato e vedere classifiche aggiornate.
 
@@ -39,13 +39,13 @@ Una pagina web goliardica chiamata "FC26 - Wall Of Shake" per tracciare i risult
 **Funzionalità confermate:**
 1. **Inserimento partita** — form rapido: data (default oggi), selezione coppia A (2 dei 4), coppia B (gli altri 2), risultato (vittoria A / pareggio / vittoria B)
 2. **Classifica giocatori** — tabella: partite giocate, V, P, S, win rate, punti (V=3, P=1, S=0), streak attuale
-3. **Classifica coppie** — stesse metriche per ogni combinazione di 2 giocatori (6 coppie totali)
+3. **Classifica coppie** — stesse metriche per ogni combinazione di 2 giocatori (28 coppie totali)
 4. **Storico partite** — lista cronologica con filtro per giocatore/coppia/data
 4. **Dashboard "Wall of Shame"** — vista principale con: coppia del momento, giocatore in forma, ultima partita, stats divertenti (es. "Luigi ha perso 5 di fila 😭")
 5. **Persistenza** — dati salvati su backend semplice (file JSON o SQLite via API Astro), leggibili da tutti
 
 **Vincoli:**
-- 4 giocatori fissi, nomi hardcoded (Alessandro, Lorenzo, Aldo, Luigi)
+- 8 giocatori fissi, nomi hardcoded (Alessandro, Lorenzo, Aldo, Luigi, Alessio, Roberto, Flavio, Matteo)
 - Nessun auth, nessuna registrazione
 - Interfaccia in italiano, tono goliardico/ironico
 - Mobile-first, usabile con una mano post-partita
@@ -67,8 +67,8 @@ Una pagina web goliardica chiamata "FC26 - Wall Of Shake" per tracciare i risult
 
 ## Evidence on Hand
 
-- Nomi 4 giocatori confermati: Alessandro, Lorenzo, Aldo, Luigi
-- Logica partite 2v2 confermata (6 coppie possibili: AL-AL, AL-ALDO, AL-LUIGI, LO-ALDO, LO-LUIGI, ALDO-LUIGI)
+- Nomi 8 giocatori confermati: Alessandro, Lorenzo, Aldo, Luigi, Alessio, Roberto, Flavio, Matteo
+- Logica partite 2v2 confermata (28 coppie possibili da 8 giocatori)
 - Metriche base: V/P/S, win rate, punti, streak
 - Nessun asset grafico esistente — da creare da zero
 - Nessun dato storico — si parte da zero

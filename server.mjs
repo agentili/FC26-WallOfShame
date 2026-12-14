@@ -29,15 +29,16 @@ const MIME_TYPES = {
 };
 
 // Player names
-const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'];
-const ALL_PAIRS = [
-  'Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi',
-  'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'
-];
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
 
 function normalizePair(p1, p2) {
   return [p1, p2].sort().join('-');
 }
+
+// All 28 possible pairs from 8 players (canonical key via normalizePair)
+const ALL_PAIRS = PLAYERS.flatMap((p1, i) =>
+  PLAYERS.slice(i + 1).map((p2) => normalizePair(p1, p2))
+);
 
 // Data storage
 async function ensureDataDir() {
@@ -162,11 +163,14 @@ function computePairStats(matches) {
     }
   }
 
-  return Object.values(pairMap).sort((a, b) => {
-    if (b.points !== a.points) return b.points - a.points;
-    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
-    return b.wins - a.wins;
-  });
+  // Only teams with at least one recorded match appear in the standings
+  return Object.values(pairMap)
+    .filter((p) => p.matchesPlayed > 0)
+    .sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+      return b.wins - a.wins;
+    });
 }
 
 function generateFunFacts(players, pairs, matches) {

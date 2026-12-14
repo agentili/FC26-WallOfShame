@@ -403,7 +403,7 @@ function generateFunFacts(players, pairs, matches) {
       facts.push({
         type: 'milestone',
         text: `🎉 ${m} partite giocate! Il Wall of Shame è ufficiale!`,
-        players: ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'],
+        players: ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'],
         emoji: '🎉'
       });
       break;

@@ -8,6 +8,9 @@ let leaderboard = null;
 let funFacts = [];
 let isLoading = false;
 
+// 8 giocatori fissi, in ordine di visualizzazione
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
+
 // DOM Elements
 const viewContainers = {
   dashboard: document.getElementById('view-dashboard'),
@@ -153,17 +156,24 @@ function renderDashboard() {
   if (!container) return;
 
   const pairs = leaderboard?.pairs || [];
-  const hasMatches = pairs.some(p => p.matchesPlayed > 0);
+  // Show only teams that have actually played at least one match
+  const playedPairs = pairs.filter(p => p.matchesPlayed > 0);
+  const hasMatches = playedPairs.length > 0;
   const tableWrapper = container.querySelector('#leaderboard-table-wrapper');
   const emptyState = container.querySelector('#empty-state');
   const tbody = container.querySelector('#leaderboard-body');
 
   if (!tableWrapper || !emptyState || !tbody) return;
 
+  const pairsSubtitle = container.querySelector('#pairs-subtitle');
+  if (pairsSubtitle) {
+    pairsSubtitle.textContent = `${playedPairs.length} SQUADRE • STAGIONE 2026`;
+  }
+
   if (hasMatches) {
     emptyState.hidden = true;
     tableWrapper.hidden = false;
-    tbody.innerHTML = pairs.map((pair, index) => `
+    tbody.innerHTML = playedPairs.map((pair, index) => `
       <tr class="${index === 0 ? 'first' : ''}">
         <td class="col-rank">
           <div class="rank-cell">
@@ -261,7 +271,7 @@ function renderStats() {
     `;
 
     // Player stats
-    const playerNames = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'];
+    const playerNames = PLAYERS;
     const playerStats = playerNames.map(name => {
       const playerPairs = pairs.filter(p => p.players.includes(name));
       const matchesPlayed = playerPairs.reduce((sum, p) => sum + p.matchesPlayed, 0);
@@ -410,11 +420,10 @@ function renderHistory() {
   // Sort dates descending (newest first)
   const sortedDates = Object.keys(matchesByDate).sort((a, b) => b.localeCompare(a));
 
-  // All possible pairs
-  const allPairs = [
-    'Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi',
-    'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'
-  ];
+  // All possible pairs (28 with 8 players; canonical key = alphabetically sorted pair)
+  const allPairs = PLAYERS.flatMap((p1, i) =>
+    PLAYERS.slice(i + 1).map((p2) => [p1, p2].sort().join('-'))
+  );
 
   function normalizePair(p1, p2) {
     return [p1, p2].sort().join('-');

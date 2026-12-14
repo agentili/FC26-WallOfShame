@@ -1,10 +1,10 @@
 # FC26 - Wall of Shame ⚽🏆
 
-A goliardic 2v2 match tracker for FC26 (EA Sports FC 26) built with **Astro**, **TypeScript**, and **Docker**. Tracks match results between 4 friends (Alessandro, Lorenzo, Aldo, Luigi) and displays a Division Rivals-style leaderboard with stats.
+A goliardic 2v2 match tracker for FC26 (EA Sports FC 26) built with **Astro**, **TypeScript**, and **Docker**. Tracks match results between 8 friends (Alessandro, Lorenzo, Aldo, Luigi, Alessio, Roberto, Flavio, Matteo) and displays a Division Rivals-style leaderboard with stats.
 
 ## 🎮 Features
 
-- **Classifica Coppie** — Division Rivals style leaderboard (6 fixed pairs, ranked by wins/matches)
+- **Classifica Coppie** — Division Rivals style leaderboard (28 fixed pairs, ranked by wins/matches)
 - **Nuova Partita** — Quick match entry form with auto team B population
 - **Storico Partite** — Animated match history cards with player avatars, VS score, winner highlight
 - **Statistiche** — Season stats (totals, best pair, most active) + Player ratings
@@ -95,7 +95,7 @@ fc26-wall-of-shake/
 1. **Single Page App feel** — All views in `index.astro`, switched via client-side JS (`entry.js`)
 2. **Global styles for client-rendered content** — `<style is:global>` for leaderboard first row + history cards (rendered by `entry.js`, no Astro scoping)
 3. **No database** — Simple JSON file storage (`matches.json`) with file locking via API routes
-4. **6 fixed pairs** — All combinations of 4 players, computed server-side
+4. **28 fixed pairs** — All combinations of 8 players, computed server-side
 4. **Data persistence** — Docker named volume `fc26-data` mounts to `/app/data`
 5. **Dark-mode only** — FC26 pitch aesthetic (no light mode media query)
 

@@ -3,6 +3,9 @@ interface Props {
   initialDate?: string;
 }
 const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
+
+// 8 giocatori fissi, in ordine di visualizzazione
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
 ---
 <section class="match-form-section" aria-labelledby="match-form-title">
   <h2 id="match-form-title" class="section-title">
@@ -44,10 +47,9 @@ const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
               <label for="team-a-p1" class="visually-hidden">Giocatore 1 Squadra A</label>
               <select id="team-a-p1" name="teamA_p1" class="player-select" required>
                 <option value="">— SCEGLI —</option>
-                <option value="Alessandro">Alessandro</option>
-                <option value="Lorenzo">Lorenzo</option>
-                <option value="Aldo">Aldo</option>
-                <option value="Luigi">Luigi</option>
+                {PLAYERS.map((player) => (
+                  <option value={player}>{player}</option>
+                ))}
               </select>
               <span class="select-arrow" aria-hidden="true">▼</span>
             </div>
@@ -56,10 +58,9 @@ const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
               <label for="team-a-p2" class="visually-hidden">Giocatore 2 Squadra A</label>
               <select id="team-a-p2" name="teamA_p2" class="player-select" required>
                 <option value="">— SCEGLI —</option>
-                <option value="Alessandro">Alessandro</option>
-                <option value="Lorenzo">Lorenzo</option>
-                <option value="Aldo">Aldo</option>
-                <option value="Luigi">Luigi</option>
+                {PLAYERS.map((player) => (
+                  <option value={player}>{player}</option>
+                ))}
               </select>
               <span class="select-arrow" aria-hidden="true">▼</span>
             </div>
@@ -80,10 +81,9 @@ const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
               <label for="team-b-p1" class="visually-hidden">Giocatore 1 Squadra B</label>
               <select id="team-b-p1" name="teamB_p1" class="player-select" required>
                 <option value="">— SCEGLI —</option>
-                <option value="Alessandro">Alessandro</option>
-                <option value="Lorenzo">Lorenzo</option>
-                <option value="Aldo">Aldo</option>
-                <option value="Luigi">Luigi</option>
+                {PLAYERS.map((player) => (
+                  <option value={player}>{player}</option>
+                ))}
               </select>
               <span class="select-arrow" aria-hidden="true">▼</span>
             </div>
@@ -92,10 +92,9 @@ const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
               <label for="team-b-p2" class="visually-hidden">Giocatore 2 Squadra B</label>
               <select id="team-b-p2" name="teamB_p2" class="player-select" required>
                 <option value="">— SCEGLI —</option>
-                <option value="Alessandro">Alessandro</option>
-                <option value="Lorenzo">Lorenzo</option>
-                <option value="Aldo">Aldo</option>
-                <option value="Luigi">Luigi</option>
+                {PLAYERS.map((player) => (
+                  <option value={player}>{player}</option>
+                ))}
               </select>
               <span class="select-arrow" aria-hidden="true">▼</span>
             </div>
@@ -166,7 +165,8 @@ const { initialDate = new Date().toISOString().split('T')[0] } = Astro.props;
     document.getElementById('team-b-p2')
   ] as HTMLSelectElement[];
 
-  const allPlayers = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'];
+  // Team A selects always list every player; derive the roster from them
+  const allPlayers = [...playerSelects[0].options].map(o => o.value).filter(Boolean);
 
   function updateTeamBAvailability() {
     const selectedA = new Set([

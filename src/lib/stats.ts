@@ -157,7 +157,10 @@ export function computePairStats(matches: Match[]): PairStats[] {
     finalizePairStats(stats, results);
   }
 
-  return Object.values(pairMap).sort(compareStats);
+  // Only teams with at least one recorded match appear in the standings
+  return Object.values(pairMap)
+    .filter((pair) => pair.matchesPlayed > 0)
+    .sort(compareStats);
 }
 
 /**

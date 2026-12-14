@@ -12,11 +12,13 @@ interface Props {
 }
 const { matches } = Astro.props;
 
-// All possible pairs
-const allPairs = [
-  'Alessandro-Aldo', 'Alessandro-Lorenzo', 'Alessandro-Luigi',
-  'Aldo-Lorenzo', 'Aldo-Luigi', 'Lorenzo-Luigi'
-];
+// 8 giocatori fissi, in ordine di visualizzazione
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
+
+// Tutte le 28 coppie possibili (chiave canonica = coppia ordinata alfabeticamente)
+const allPairs = PLAYERS.flatMap((p1, i) =>
+  PLAYERS.slice(i + 1).map((p2) => [p1, p2].sort().join('-'))
+);
 
 function normalizePair(p1: string, p2: string): string {
   return [p1, p2].sort().join('-');

@@ -8,7 +8,7 @@
 // ============================================================================
 
 /** Fixed player names in display order */
-export const PLAYER_NAMES = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi'] as const;
+export const PLAYER_NAMES = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'] as const;
 
 /** Player name type derived from the constant array */
 export type PlayerName = (typeof PLAYER_NAMES)[number];
@@ -33,14 +33,36 @@ export const TEAM_COLORS = {
 // PAIR CONFIGURATION
 // ============================================================================
 
-/** All 6 possible pairs from 4 players (alphabetically sorted for consistency) */
+/** All 28 possible pairs from 8 players (each pair alphabetically sorted for consistency) */
 export const ALL_PAIRS = [
-  'Alessandro-Aldo',
   'Alessandro-Lorenzo',
+  'Aldo-Alessandro',
   'Alessandro-Luigi',
+  'Alessandro-Alessio',
+  'Alessandro-Roberto',
+  'Alessandro-Flavio',
+  'Alessandro-Matteo',
   'Aldo-Lorenzo',
-  'Aldo-Luigi',
   'Lorenzo-Luigi',
+  'Alessio-Lorenzo',
+  'Lorenzo-Roberto',
+  'Flavio-Lorenzo',
+  'Lorenzo-Matteo',
+  'Aldo-Luigi',
+  'Aldo-Alessio',
+  'Aldo-Roberto',
+  'Aldo-Flavio',
+  'Aldo-Matteo',
+  'Alessio-Luigi',
+  'Luigi-Roberto',
+  'Flavio-Luigi',
+  'Luigi-Matteo',
+  'Alessio-Roberto',
+  'Alessio-Flavio',
+  'Alessio-Matteo',
+  'Flavio-Roberto',
+  'Matteo-Roberto',
+  'Flavio-Matteo',
 ] as const;
 
 export type PairKey = (typeof ALL_PAIRS)[number];
@@ -237,12 +259,14 @@ export function createInitialPlayerStats(): Record<PlayerName, import('../types'
     streakType: 'none' as const,
   };
 
-  return {
-    Alessandro: { name: 'Alessandro', ...initial },
-    Lorenzo: { name: 'Lorenzo', ...initial },
-    Aldo: { name: 'Aldo', ...initial },
-    Luigi: { name: 'Luigi', ...initial },
-  };
+  const stats: Record<PlayerName, import('../types').PlayerStats> = {} as Record<
+    PlayerName,
+    import('../types').PlayerStats
+  >;
+  for (const name of PLAYER_NAMES) {
+    stats[name] = { name, ...initial };
+  }
+  return stats;
 }
 
 /** Create initial empty pair stats object */
@@ -270,12 +294,11 @@ export function createInitialPairStats(): Record<PairKey, import('../types').Pai
 
 /** Create empty streak results tracker for players */
 export function createEmptyPlayerResults(): Record<PlayerName, StreakResult[]> {
-  return {
-    Alessandro: [],
-    Lorenzo: [],
-    Aldo: [],
-    Luigi: [],
-  };
+  const results: Record<PlayerName, StreakResult[]> = {} as Record<PlayerName, StreakResult[]>;
+  for (const name of PLAYER_NAMES) {
+    results[name] = [];
+  }
+  return results;
 }
 
 /** Create empty streak results tracker for pairs */
