@@ -148,7 +148,7 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
     </fieldset>
 
     <button type="submit" class="submit-btn" id="submit-btn" disabled>
-      <span class="btn-loader" aria-hidden="true"></span>
+      <span class="btn-loader" aria-hidden="true" hidden></span>
       <span class="btn-text">SALVA PARTITA</span>
     </button>
   </form>
@@ -504,6 +504,7 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
 
   .team-players {
     display: flex;
+    flex-direction: row;
     align-items: center;
     gap: var(--space-1);
     flex-wrap: nowrap !important;
@@ -713,6 +714,10 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
     opacity: 0;
   }
 
+  .btn-loader[hidden] {
+    display: none;
+  }
+
   .btn-loader {
     width: 22px;
     height: 22px;
@@ -786,14 +791,17 @@ const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto',
     }
 
     .team-players {
+      flex-direction: row;
       flex-wrap: nowrap !important;
       gap: var(--space-1);
     }
 
+    .player-select {
+      font-size: 0.8rem;
+    }
+
     .player-separator {
-      width: 100%;
       text-align: center;
-      order: 1;
     }
 
     .player-select-wrapper {
