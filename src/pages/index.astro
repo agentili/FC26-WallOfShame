@@ -70,6 +70,11 @@ const { pairs } = leaderboard;
             DIVISION RIVALS
           </h2>
           <p class="section-subtitle" id="pairs-subtitle">{ALL_PAIRS.length} SQUADRE • STAGIONE 2026</p>
+          <select id="sort-select" class="sort-select" aria-label="Ordina per">
+            <option value="points">PUNTI</option>
+            <option value="ppg">PT/PG</option>
+            <option value="winrate">WIN RATE</option>
+          </select>
         </header>
 
         <div class="leaderboard-table-wrapper" id="leaderboard-table-wrapper" hidden>
@@ -1041,6 +1046,32 @@ const { pairs } = leaderboard;
     color: var(--neon-cyan);
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+
+  /* Sort Select */
+  .sort-select {
+    background: var(--pitch-700);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-3);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+
+  .sort-select:hover {
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+  }
+
+  .sort-select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--neon-cyan);
   }
 
   /* ========================================

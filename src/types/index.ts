@@ -91,6 +91,8 @@ export interface Match {
   createdAt: string; // ISO timestamp
 }
 
+export type SortBy = 'points' | 'ppg' | 'winrate';
+
 export interface PlayerStats {
   name: PlayerName;
   matchesPlayed: number;
@@ -99,6 +101,7 @@ export interface PlayerStats {
   losses: number;
   winRate: number; // 0-100
   points: number; // V=3, P=1, S=0
+  pointsPerGame: number; // Punti per partita giocata
   currentStreak: number; // + per vittorie consecutive, - per sconfitte consecutive
   streakType: 'win' | 'loss' | 'draw' | 'none';
 }
@@ -112,6 +115,7 @@ export interface PairStats {
   losses: number;
   winRate: number;
   points: number;
+  pointsPerGame: number; // Punti per partita giocata
   currentStreak: number;
   streakType: 'win' | 'loss' | 'draw' | 'none';
 }

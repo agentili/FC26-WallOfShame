@@ -1,11 +1,13 @@
 import type { APIRoute } from 'astro';
 import { getMatches } from '../../lib/storage';
 import { computeLeaderboard } from '../../lib/stats';
+import type { SortBy } from '../../types';
 
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async ({ url }: { url: URL }) => {
   try {
     const matches = await getMatches();
-    const leaderboard = computeLeaderboard(matches);
+    const sortBy = (url.searchParams.get('sort') as SortBy) || 'points';
+    const leaderboard = computeLeaderboard(matches, sortBy);
     return new Response(JSON.stringify(leaderboard), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
