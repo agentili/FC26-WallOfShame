@@ -38,10 +38,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   setupNavigation();
   setupViewSwitching();
+  setupSortSelect();
 
   // Listen for match updates from components
   window.addEventListener('matches-updated', () => {
-    loadAllData();
+    loadAllData(currentSort);
   });
 
   // Event delegation for delete buttons in history
@@ -52,7 +53,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const matchId = deleteBtn.dataset.matchId;
     if (!matchId) return;
 
-    if (!confirm('Eliminare questa partita? L\'azione non può essere annullata.')) return;
+    if (!confirm("Eliminare questa partita? L'azione non può essere annullata.")) return;
 
     const card = deleteBtn.closest('.match-card');
     card?.classList.add('deleting');
@@ -62,7 +63,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         method: 'DELETE'
       });
 
-      if (!response.ok) throw new Error('Errore nell\'eliminazione');
+      if (!response.ok) throw new Error("Errore nell'eliminazione");
 
       card?.remove();
       window.dispatchEvent(new CustomEvent('matches-updated'));
@@ -74,12 +75,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 });
 
-async function loadAllData() {
+// Current sort state
+let currentSort = 'points';
+
+function setupSortSelect() {
+  const sortSelect = document.getElementById('sort-select');
+  if (!sortSelect) return;
+
+  sortSelect.addEventListener('change', async () => {
+    currentSort = sortSelect.value;
+    await loadAllData(currentSort);
+  });
+}
+
+async function loadAllData(sort = 'points') {
   setLoading(true);
   try {
     const [matchesRes, leaderboardRes] = await Promise.all([
       fetch('api/matches', { cache: 'no-store' }),
-      fetch('api/leaderboard', { cache: 'no-store' })
+      fetch(`api/leaderboard?sort=${sort}`, { cache: 'no-store' })
     ]);
 
     // Check response status
@@ -186,7 +200,7 @@ function renderDashboard() {
             <span class="pair-name">${pair.players[0]} + ${pair.players[1]}</span>
           </div>
         </td>
-        <td class="col-stats"><span class="stat-value">${pair.matchesPlayed > 0 ? (pair.points / pair.matchesPlayed).toFixed(2).replace('.', ',') : '0,00'}</span></td>
+        <td class="col-stats"><span class="stat-value">${pair.pointsPerGame !== undefined ? pair.pointsPerGame.toFixed(2).replace('.', ',') : '0,00'}</span></td>
         <td class="col-stats"><span class="stat-value points">${pair.points}</span></td>
         <td class="col-stats"><span class="stat-value">${pair.matchesPlayed}</span></td>
         <td class="col-stats"><span class="stat-value wins">${pair.wins}</span></td>

@@ -7,6 +7,7 @@ import type {
   MatchResult,
   LeaderboardData,
   FunFact,
+  SortBy,
 } from '../types';
 
 import {
@@ -34,9 +35,10 @@ import {
 /**
  * Compute statistics for each player from match history
  * @param matches - Array of matches (will be sorted chronologically internally)
+ * @param sortBy - Sort criteria: 'points' (default), 'ppg', or 'winrate'
  * @returns Sorted array of player statistics
  */
-export function computePlayerStats(matches: Match[]): PlayerStats[] {
+export function computePlayerStats(matches: Match[], sortBy: SortBy = 'points'): PlayerStats[] {
   // Initialize stats for all players
   const stats = createInitialPlayerStats();
   const playerResults = createEmptyPlayerResults();
@@ -66,8 +68,16 @@ export function computePlayerStats(matches: Match[]): PlayerStats[] {
     finalizePlayerStats(stats[player], playerResults[player]);
   }
 
-  // Sort by points DESC, then win rate, then wins
-  return PLAYER_NAMES.map((name) => stats[name]).sort(compareStats);
+  // Sort by selected criteria
+  const playerArray = PLAYER_NAMES.map((name) => stats[name]);
+  switch (sortBy) {
+    case 'ppg':
+      return playerArray.sort(compareStatsByPPG);
+    case 'winrate':
+      return playerArray.sort((a, b) => b.winRate - a.winRate || b.wins - a.wins);
+    default: // 'points'
+      return playerArray.sort(compareStats);
+  }
 }
 
 /**
@@ -112,6 +122,10 @@ function finalizePlayerStats(stats: PlayerStats, results: StreakResult[]): void 
     ? Math.round((stats.wins / stats.matchesPlayed) * 100)
     : 0;
 
+  stats.pointsPerGame = stats.matchesPlayed > 0
+    ? Number((stats.points / stats.matchesPlayed).toFixed(2))
+    : 0;
+
   const { count, type } = calculateStreak(results);
   stats.currentStreak = count;
   stats.streakType = type;
@@ -128,11 +142,22 @@ function compareStats(a: { points: number; winRate: number; wins: number }, b: {
 }
 
 /**
+ * Compare two stats objects for sorting by PT/PG (points per game DESC, then win rate, then wins)
+ * Works for both PlayerStats and PairStats
+ */
+function compareStatsByPPG(a: { pointsPerGame: number; winRate: number; wins: number }, b: { pointsPerGame: number; winRate: number; wins: number }): number {
+  if (b.pointsPerGame !== a.pointsPerGame) return b.pointsPerGame - a.pointsPerGame;
+  if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+  return b.wins - a.wins;
+}
+
+/**
  * Compute statistics for each pair from match history
  * @param matches - Array of matches (will be sorted chronologically internally)
+ * @param sortBy - Sort criteria: 'points' (default), 'ppg', or 'winrate'
  * @returns Sorted array of pair statistics
  */
-export function computePairStats(matches: Match[]): PairStats[] {
+export function computePairStats(matches: Match[], sortBy: SortBy = 'points'): PairStats[] {
   const pairMap = createInitialPairStats();
   const pairResults = createEmptyPairResults();
 
@@ -158,9 +183,15 @@ export function computePairStats(matches: Match[]): PairStats[] {
   }
 
   // Only teams with at least one recorded match appear in the standings
-  return Object.values(pairMap)
-    .filter((pair) => pair.matchesPlayed > 0)
-    .sort(compareStats);
+  const pairArray = Object.values(pairMap).filter((pair) => pair.matchesPlayed > 0);
+  switch (sortBy) {
+    case 'ppg':
+      return pairArray.sort(compareStatsByPPG);
+    case 'winrate':
+      return pairArray.sort((a, b) => b.winRate - a.winRate || b.wins - a.wins);
+    default: // 'points'
+      return pairArray.sort(compareStats);
+  }
 }
 
 /**
@@ -202,6 +233,10 @@ function updatePairStats(
 function finalizePairStats(stats: PairStats, results: StreakResult[]): void {
   stats.winRate = stats.matchesPlayed > 0
     ? Math.round((stats.wins / stats.matchesPlayed) * 100)
+    : 0;
+
+  stats.pointsPerGame = stats.matchesPlayed > 0
+    ? Number((stats.points / stats.matchesPlayed).toFixed(2))
     : 0;
 
   const { count, type } = calculateStreak(results);
@@ -352,12 +387,13 @@ function addRivalryFact(facts: FunFact[], worstPair: PairStats): void {
 /**
  * Compute complete leaderboard from match history
  * @param matches - Array of matches
+ * @param sortBy - Sort criteria: 'points' (default), 'ppg', or 'winrate'
  * @returns Complete leaderboard data
  */
-export function computeLeaderboard(matches: Match[]): LeaderboardData {
+export function computeLeaderboard(matches: Match[], sortBy: SortBy = 'points'): LeaderboardData {
   return {
-    players: computePlayerStats(matches),
-    pairs: computePairStats(matches),
+    players: computePlayerStats(matches, sortBy),
+    pairs: computePairStats(matches, sortBy),
     lastUpdated: new Date().toISOString(),
   };
 }
