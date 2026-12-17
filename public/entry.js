@@ -8,8 +8,8 @@ let leaderboard = null;
 let funFacts = [];
 let isLoading = false;
 
-// 8 giocatori fissi, in ordine di visualizzazione
-const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
+// 11 giocatori fissi, in ordine di visualizzazione
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo', 'Niccolò', 'Vincenzo'];
 
 // DOM Elements
 const viewContainers = {

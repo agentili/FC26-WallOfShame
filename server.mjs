@@ -29,13 +29,13 @@ const MIME_TYPES = {
 };
 
 // Player names
-const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo', 'Niccolò', 'Vincenzo'];
 
 function normalizePair(p1, p2) {
   return [p1, p2].sort().join('-');
 }
 
-// All 28 possible pairs from 8 players (canonical key via normalizePair)
+// All 55 possible pairs from 11 players (canonical key via normalizePair)
 const ALL_PAIRS = PLAYERS.flatMap((p1, i) =>
   PLAYERS.slice(i + 1).map((p2) => normalizePair(p1, p2))
 );
@@ -68,10 +68,10 @@ function calculateWinner(match) {
   return 'draw';
 }
 
-function computePlayerStats(matches) {
+function computePlayerStats(matches, sortBy = 'points') {
   const stats = {};
   for (const name of PLAYERS) {
-    stats[name] = { name, matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' };
+    stats[name] = { name, matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, pointsPerGame: 0, currentStreak: 0, streakType: 'none' };
   }
 
   const sorted = [...matches].sort((a, b) => a.date.localeCompare(b.date));
@@ -100,6 +100,7 @@ function computePlayerStats(matches) {
   for (const name of PLAYERS) {
     const s = stats[name];
     s.winRate = s.matchesPlayed > 0 ? Math.round((s.wins / s.matchesPlayed) * 100) : 0;
+    s.pointsPerGame = s.matchesPlayed > 0 ? Number((s.points / s.matchesPlayed).toFixed(2)) : 0;
     const results = playerResults[name];
     if (results.length === 0) { s.currentStreak = 0; s.streakType = 'none'; }
     else {
@@ -113,17 +114,28 @@ function computePlayerStats(matches) {
     }
   }
 
-  return PLAYERS.map(name => stats[name]).sort((a, b) => {
+  const playerArray = PLAYERS.map(name => stats[name]);
+  function compareStats(a, b) {
     if (b.points !== a.points) return b.points - a.points;
     if (b.winRate !== a.winRate) return b.winRate - a.winRate;
     return b.wins - a.wins;
-  });
+  }
+  function compareStatsByPPG(a, b) {
+    if (b.pointsPerGame !== a.pointsPerGame) return b.pointsPerGame - a.pointsPerGame;
+    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+    return b.wins - a.wins;
+  }
+  switch (sortBy) {
+    case 'ppg': return playerArray.sort(compareStatsByPPG);
+    case 'winrate': return playerArray.sort((a, b) => b.winRate - a.winRate || b.wins - a.wins);
+    default: return playerArray.sort(compareStats);
+  }
 }
 
-function computePairStats(matches) {
+function computePairStats(matches, sortBy = 'points') {
   const pairMap = {};
   for (const pair of ALL_PAIRS) {
-    pairMap[pair] = { pair, players: pair.split('-'), matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, currentStreak: 0, streakType: 'none' };
+    pairMap[pair] = { pair, players: pair.split('-'), matchesPlayed: 0, wins: 0, draws: 0, losses: 0, winRate: 0, points: 0, pointsPerGame: 0, currentStreak: 0, streakType: 'none' };
   }
   const pairResults = {};
   for (const pair of ALL_PAIRS) pairResults[pair] = [];
@@ -150,6 +162,7 @@ function computePairStats(matches) {
   for (const pair of ALL_PAIRS) {
     const s = pairMap[pair];
     s.winRate = s.matchesPlayed > 0 ? Math.round((s.wins / s.matchesPlayed) * 100) : 0;
+    s.pointsPerGame = s.matchesPlayed > 0 ? Number((s.points / s.matchesPlayed).toFixed(2)) : 0;
     const results = pairResults[pair];
     if (results.length === 0) { s.currentStreak = 0; s.streakType = 'none'; }
     else {
@@ -164,13 +177,22 @@ function computePairStats(matches) {
   }
 
   // Only teams with at least one recorded match appear in the standings
-  return Object.values(pairMap)
-    .filter((p) => p.matchesPlayed > 0)
-    .sort((a, b) => {
-      if (b.points !== a.points) return b.points - a.points;
-      if (b.winRate !== a.winRate) return b.winRate - a.winRate;
-      return b.wins - a.wins;
-    });
+  const pairArray = Object.values(pairMap).filter((p) => p.matchesPlayed > 0);
+  function compareStats(a, b) {
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+    return b.wins - a.wins;
+  }
+  function compareStatsByPPG(a, b) {
+    if (b.pointsPerGame !== a.pointsPerGame) return b.pointsPerGame - a.pointsPerGame;
+    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+    return b.wins - a.wins;
+  }
+  switch (sortBy) {
+    case 'ppg': return pairArray.sort(compareStatsByPPG);
+    case 'winrate': return pairArray.sort((a, b) => b.winRate - a.winRate || b.wins - a.wins);
+    default: return pairArray.sort(compareStats);
+  }
 }
 
 function generateFunFacts(players, pairs, matches) {
@@ -260,10 +282,11 @@ async function handleApiMatches(req, res, url) {
   }
 }
 
-async function handleApiLeaderboard(req, res) {
+async function handleApiLeaderboard(req, res, url) {
   const matches = await readMatches();
-  const players = computePlayerStats(matches);
-  const pairs = computePairStats(matches);
+  const sortBy = url.searchParams.get('sort') || 'points';
+  const players = computePlayerStats(matches, sortBy);
+  const pairs = computePairStats(matches, sortBy);
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ players, pairs, lastUpdated: new Date().toISOString() }));
 }
@@ -340,7 +363,7 @@ const server = createServer(async (req, res) => {
     return handleApiMatches(req, res, url);
   }
   if (pathname === '/api/leaderboard') {
-    return handleApiLeaderboard(req, res);
+    return handleApiLeaderboard(req, res, url);
   }
 
   // Static files (serveStatic uses url.pathname which is now stripped)
