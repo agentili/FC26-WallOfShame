@@ -24,4 +24,4 @@ services:
 
 volumes:
   fc26-data:
-    driver: local
+    external: true

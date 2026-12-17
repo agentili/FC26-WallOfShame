@@ -4,10 +4,10 @@ import Header from '../components/Header.astro';
 import MatchForm from '../components/MatchForm.astro';
 import MatchHistory from '../components/MatchHistory.astro';
 
-// 8 giocatori fissi, in ordine di visualizzazione
-const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo'];
+// 11 giocatori fissi, in ordine di visualizzazione
+const PLAYERS = ['Alessandro', 'Lorenzo', 'Aldo', 'Luigi', 'Alessio', 'Roberto', 'Flavio', 'Matteo', 'Niccolò', 'Vincenzo'];
 
-// 28 coppie possibili (chiave canonica = coppia ordinata alfabeticamente)
+// 55 coppie possibili (chiave canonica = coppia ordinata alfabeticamente)
 const ALL_PAIRS = PLAYERS.flatMap((p1, i) =>
   PLAYERS.slice(i + 1).map((p2) => {
     const players = [p1, p2].sort();
